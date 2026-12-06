@@ -1,0 +1,176 @@
+/*
+ * Base styles, always included before the selected theme.
+ * They cover what every document needs to print correctly, so even the
+ * "none" theme produces a usable PDF. Default spacing follows Microsoft Word:
+ * line height 1.15 and 8pt after paragraphs.
+ */
+
+:root {
+  --doc-font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --doc-font-size: 11pt;
+  --doc-line-height: 1.15;
+  --doc-paragraph-spacing: 8pt;
+  --doc-text-color: #000000;
+  --doc-heading-color: inherit;
+  --doc-link-color: #0645ad;
+  --doc-code-font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", "Courier New", monospace;
+  --doc-code-font-size: 0.85em;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  /* Keep backgrounds such as code blocks and table stripes when printing. */
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+body {
+  margin: 0;
+  background: #ffffff;
+  color: var(--doc-text-color);
+  font-family: var(--doc-font-family);
+  font-size: var(--doc-font-size);
+  line-height: var(--doc-line-height);
+  overflow-wrap: break-word;
+}
+
+@media screen {
+  body {
+    padding: 32px;
+  }
+
+  .markdown-body {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+}
+
+a {
+  color: var(--doc-link-color);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--doc-heading-color);
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+img, svg, video {
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+code, kbd, samp, pre {
+  font-family: var(--doc-code-font-family);
+}
+
+pre {
+  /* Long lines wrap instead of being cut off at the page edge. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+pre code {
+  font-size: inherit;
+  white-space: inherit;
+}
+
+pre, blockquote, table, figure, img, .markdown-alert {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+thead {
+  display: table-header-group;
+}
+
+tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.page-break {
+  break-after: page;
+  page-break-after: always;
+  height: 0;
+  margin: 0;
+  border: 0;
+}
+
+.task-list-item {
+  list-style-type: none;
+}
+
+.task-list-item-checkbox {
+  margin: 0 0.35em 0.2em -1.4em;
+  vertical-align: middle;
+}
+
+p, ul, ol, dl, blockquote, table, pre {
+  margin-top: 0;
+  margin-bottom: var(--doc-paragraph-spacing);
+}
+
+/* Math (KaTeX). Wide formulas scroll on screen instead of overflowing the page. */
+.math-block {
+  margin: 0 0 var(--doc-paragraph-spacing);
+  overflow-x: auto;
+  overflow-y: hidden;
+  break-inside: avoid;
+}
+
+.math-block .katex-display {
+  margin: 0.5em 0;
+}
+
+/* Mermaid diagrams. The source is shown as text until the diagram is drawn. */
+.mermaid-diagram {
+  margin: 0 0 var(--doc-paragraph-spacing);
+  text-align: center;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.markdown-body pre.mermaid {
+  /* A block, not inline-block: Mermaid sizes the diagram to its container's width. */
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  white-space: pre;
+  text-align: center;
+}
+
+.markdown-body pre.mermaid[data-processed] {
+  white-space: normal;
+}
+
+/* Table of contents from [[toc]]. */
+.table-of-contents {
+  margin: 0 0 var(--doc-paragraph-spacing);
+}
+
+.markdown-body .table-of-contents ul {
+  margin: 0;
+  padding-left: 1.4em;
+  list-style: none;
+}
+
+.markdown-body .table-of-contents > ul {
+  padding-left: 0;
+}
+
+.table-of-contents li {
+  margin: 0.15em 0;
+}

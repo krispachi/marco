@@ -1,0 +1,161 @@
+/*
+ * Academic theme: a serif look close to a LaTeX article or a printed paper.
+ * Justified text, centered title, tables with horizontal rules only.
+ */
+
+:root {
+  --doc-font-family: Cambria, "Latin Modern Roman", "CMU Serif", Georgia, "Times New Roman", serif;
+  --doc-font-size: 11pt;
+  --doc-line-height: 1.35;
+  --doc-paragraph-spacing: 6pt;
+  --doc-text-color: #111111;
+  --doc-heading-color: #111111;
+  --doc-link-color: #1a3d7c;
+  --doc-muted-color: #555555;
+  --doc-border-color: #999999;
+  --doc-subtle-background: #f5f5f5;
+  --doc-code-font-size: 0.85em;
+}
+
+.markdown-body {
+  text-align: justify;
+  hyphens: auto;
+}
+
+.markdown-body > *:first-child {
+  margin-top: 0 !important;
+}
+
+.markdown-body a {
+  text-decoration: none;
+}
+
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4,
+.markdown-body h5,
+.markdown-body h6 {
+  margin-top: 1.4em;
+  margin-bottom: 0.5em;
+  font-weight: bold;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.markdown-body h1 {
+  font-size: 1.7em;
+  text-align: center;
+}
+
+.markdown-body h2 {
+  font-size: 1.35em;
+}
+
+.markdown-body h3 {
+  font-size: 1.15em;
+}
+
+.markdown-body h4,
+.markdown-body h5,
+.markdown-body h6 {
+  font-size: 1em;
+  font-style: italic;
+}
+
+.markdown-body ul,
+.markdown-body ol {
+  padding-left: 2em;
+}
+
+.markdown-body li + li {
+  margin-top: 0.15em;
+}
+
+.markdown-body blockquote {
+  margin-left: 1.5em;
+  margin-right: 1.5em;
+  padding: 0;
+  font-style: italic;
+  color: var(--doc-muted-color);
+}
+
+.markdown-body hr {
+  width: 30%;
+  margin: 1.5em auto;
+  border: 0;
+  border-top: 1px solid var(--doc-border-color);
+}
+
+.markdown-body :not(pre) > code {
+  padding: 0.1em 0.3em;
+  background: var(--doc-subtle-background);
+}
+
+.markdown-body pre {
+  padding: 0.8em 1em;
+  font-size: var(--doc-code-font-size);
+  line-height: 1.4;
+  text-align: left;
+  border: 1px solid #dddddd;
+}
+
+.markdown-body pre code {
+  font-size: 100%;
+}
+
+/* Booktabs-style tables: a strong rule above and below, a thin one under the header. */
+.markdown-body table {
+  margin-left: auto;
+  margin-right: auto;
+  border-top: 1.5pt solid var(--doc-text-color);
+  border-bottom: 1.5pt solid var(--doc-text-color);
+}
+
+.markdown-body thead th {
+  border-bottom: 0.75pt solid var(--doc-text-color);
+}
+
+.markdown-body th,
+.markdown-body td {
+  padding: 0.3em 0.8em;
+  text-align: left;
+}
+
+.markdown-body img {
+  display: block;
+  margin: 0 auto;
+}
+
+.markdown-body .footnotes {
+  font-size: 0.9em;
+  color: var(--doc-muted-color);
+}
+
+.markdown-body .footnote-ref a,
+.markdown-body .footnote-backref {
+  text-decoration: none;
+}
+
+.markdown-body .markdown-alert {
+  padding: 0.4em 1em;
+  border-left: 2px solid var(--alert-color, var(--doc-border-color));
+}
+
+.markdown-body .markdown-alert-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-weight: bold;
+  color: var(--alert-color);
+}
+
+.markdown-body .markdown-alert-title svg {
+  fill: currentColor;
+}
+
+.markdown-body .markdown-alert-note { --alert-color: #0969da; }
+.markdown-body .markdown-alert-tip { --alert-color: #1a7f37; }
+.markdown-body .markdown-alert-important { --alert-color: #8250df; }
+.markdown-body .markdown-alert-warning { --alert-color: #9a6700; }
+.markdown-body .markdown-alert-caution { --alert-color: #d1242f; }

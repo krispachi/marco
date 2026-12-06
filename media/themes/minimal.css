@@ -1,0 +1,158 @@
+/*
+ * Minimal theme: quiet and airy. Generous line spacing, light rules, underlined
+ * links, and tables with horizontal lines only.
+ */
+
+:root {
+  --doc-font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, "Noto Sans", sans-serif;
+  --doc-font-size: 11pt;
+  --doc-line-height: 1.5;
+  --doc-paragraph-spacing: 10pt;
+  --doc-text-color: #222222;
+  --doc-heading-color: #111111;
+  --doc-link-color: #2563eb;
+  --doc-muted-color: #6b7280;
+  --doc-border-color: #e5e7eb;
+  --doc-subtle-background: #f9fafb;
+  --doc-code-font-size: 0.85em;
+}
+
+.markdown-body > *:first-child {
+  margin-top: 0 !important;
+}
+
+.markdown-body a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4,
+.markdown-body h5,
+.markdown-body h6 {
+  margin-top: 1.6em;
+  margin-bottom: 0.6em;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.markdown-body h1 {
+  font-size: 1.8em;
+}
+
+.markdown-body h2 {
+  font-size: 1.4em;
+}
+
+.markdown-body h3 {
+  font-size: 1.2em;
+}
+
+.markdown-body h4 {
+  font-size: 1.05em;
+}
+
+.markdown-body h5 {
+  font-size: 1em;
+}
+
+.markdown-body h6 {
+  font-size: 0.95em;
+  color: var(--doc-muted-color);
+}
+
+.markdown-body ul,
+.markdown-body ol {
+  padding-left: 1.6em;
+}
+
+.markdown-body li + li {
+  margin-top: 0.3em;
+}
+
+.markdown-body blockquote {
+  margin-left: 0;
+  margin-right: 0;
+  padding: 0 1em;
+  color: var(--doc-muted-color);
+  border-left: 3px solid var(--doc-border-color);
+}
+
+.markdown-body hr {
+  height: 1px;
+  margin: 2em 0;
+  border: 0;
+  background: var(--doc-border-color);
+}
+
+.markdown-body :not(pre) > code {
+  padding: 0.15em 0.35em;
+  border-radius: 4px;
+  background: #f3f4f6;
+}
+
+.markdown-body pre {
+  padding: 1em;
+  font-size: var(--doc-code-font-size);
+  line-height: 1.5;
+  border-radius: 6px;
+}
+
+.markdown-body pre code {
+  font-size: 100%;
+}
+
+.markdown-body table {
+  border-collapse: collapse;
+}
+
+.markdown-body th {
+  font-weight: 600;
+  text-align: left;
+  border-bottom: 1px solid #d1d5db;
+}
+
+.markdown-body th,
+.markdown-body td {
+  padding: 0.5em 0.9em;
+}
+
+.markdown-body td {
+  border-bottom: 1px solid var(--doc-border-color);
+}
+
+.markdown-body .footnotes {
+  font-size: 0.85em;
+  color: var(--doc-muted-color);
+}
+
+.markdown-body .markdown-alert {
+  padding: 0.5em 1em;
+  border-left: 3px solid var(--alert-color, var(--doc-border-color));
+  background: var(--doc-subtle-background);
+}
+
+.markdown-body .markdown-alert > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown-body .markdown-alert-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-weight: 600;
+  color: var(--alert-color);
+}
+
+.markdown-body .markdown-alert-title svg {
+  fill: currentColor;
+}
+
+.markdown-body .markdown-alert-note { --alert-color: #2563eb; }
+.markdown-body .markdown-alert-tip { --alert-color: #16a34a; }
+.markdown-body .markdown-alert-important { --alert-color: #7c3aed; }
+.markdown-body .markdown-alert-warning { --alert-color: #b45309; }
+.markdown-body .markdown-alert-caution { --alert-color: #dc2626; }

@@ -1,0 +1,706 @@
+{
+  "name": "md-converter",
+  "displayName": "%extension.displayName%",
+  "description": "%extension.description%",
+  "version": "0.1.0",
+  "publisher": "krispachi",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other",
+    "Formatters"
+  ],
+  "keywords": [
+    "markdown",
+    "pdf",
+    "docx",
+    "word",
+    "html",
+    "export",
+    "convert",
+    "preview",
+    "math",
+    "mermaid"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onLanguage:markdown"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "%extension.untrustedWorkspaces%",
+      "restrictedConfigurations": [
+        "mdConverter.browser.executablePath",
+        "mdConverter.style.stylesheets"
+      ]
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "mdConverter.openPreview",
+        "title": "%command.openPreview%",
+        "category": "%command.category%",
+        "icon": "$(file-pdf)"
+      },
+      {
+        "command": "mdConverter.exportPdf",
+        "title": "%command.exportPdf%",
+        "category": "%command.category%"
+      },
+      {
+        "command": "mdConverter.exportDocx",
+        "title": "%command.exportDocx%",
+        "category": "%command.category%"
+      },
+      {
+        "command": "mdConverter.exportHtml",
+        "title": "%command.exportHtml%",
+        "category": "%command.category%"
+      },
+      {
+        "command": "mdConverter.exportPng",
+        "title": "%command.exportPng%",
+        "category": "%command.category%"
+      },
+      {
+        "command": "mdConverter.exportJpeg",
+        "title": "%command.exportJpeg%",
+        "category": "%command.category%"
+      },
+      {
+        "command": "mdConverter.exportAs",
+        "title": "%command.exportAs%",
+        "category": "%command.category%"
+      },
+      {
+        "command": "mdConverter.selectBrowser",
+        "title": "%command.selectBrowser%",
+        "category": "%command.category%"
+      },
+      {
+        "command": "mdConverter.exportSettings",
+        "title": "%command.exportSettings%",
+        "category": "%command.category%"
+      },
+      {
+        "command": "mdConverter.importSettings",
+        "title": "%command.importSettings%",
+        "category": "%command.category%"
+      },
+      {
+        "command": "mdConverter.removeData",
+        "title": "%command.removeData%",
+        "category": "%command.category%"
+      }
+    ],
+    "submenus": [
+      {
+        "id": "mdConverter.exportMenu",
+        "label": "%submenu.export%"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "submenu": "mdConverter.exportMenu",
+          "when": "editorLangId == markdown && config.mdConverter.contextMenu.editor",
+          "group": "navigation@90"
+        }
+      ],
+      "explorer/context": [
+        {
+          "submenu": "mdConverter.exportMenu",
+          "when": "resourceLangId == markdown && config.mdConverter.contextMenu.explorer",
+          "group": "navigation@90"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "submenu": "mdConverter.exportMenu",
+          "when": "resourceLangId == markdown && config.mdConverter.contextMenu.editorTab"
+        }
+      ],
+      "mdConverter.exportMenu": [
+        {
+          "command": "mdConverter.openPreview",
+          "group": "0_preview@1"
+        },
+        {
+          "command": "mdConverter.exportPdf",
+          "group": "1_export@1"
+        },
+        {
+          "command": "mdConverter.exportDocx",
+          "group": "1_export@2"
+        },
+        {
+          "command": "mdConverter.exportHtml",
+          "group": "1_export@3"
+        },
+        {
+          "command": "mdConverter.exportPng",
+          "group": "1_export@4"
+        },
+        {
+          "command": "mdConverter.exportJpeg",
+          "group": "1_export@5"
+        },
+        {
+          "command": "mdConverter.exportAs",
+          "group": "2_more@1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "mdConverter.openPreview",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "mdConverter.exportPdf",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "mdConverter.exportDocx",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "mdConverter.exportHtml",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "mdConverter.exportPng",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "mdConverter.exportJpeg",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "mdConverter.exportAs",
+          "when": "editorLangId == markdown"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "mdConverter.openPreview",
+          "when": "editorLangId == markdown && config.mdConverter.previewButton",
+          "group": "navigation@90"
+        }
+      ]
+    },
+    "configuration": [
+      {
+        "title": "%config.title.general%",
+        "order": 1,
+        "properties": {
+          "mdConverter.outputDirectory": {
+            "type": "string",
+            "default": "",
+            "markdownDescription": "%config.outputDirectory%",
+            "order": 1
+          },
+          "mdConverter.afterExport": {
+            "type": "string",
+            "enum": [
+              "notify",
+              "open",
+              "nothing"
+            ],
+            "enumDescriptions": [
+              "%config.afterExport.notify%",
+              "%config.afterExport.open%",
+              "%config.afterExport.nothing%"
+            ],
+            "default": "notify",
+            "markdownDescription": "%config.afterExport%",
+            "order": 2
+          },
+          "mdConverter.convertOnSave": {
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "%config.convertOnSave%",
+            "order": 3
+          },
+          "mdConverter.convertOnSaveFormats": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "pdf",
+                "docx",
+                "html",
+                "png",
+                "jpeg"
+              ]
+            },
+            "uniqueItems": true,
+            "default": [
+              "pdf"
+            ],
+            "markdownDescription": "%config.convertOnSaveFormats%",
+            "order": 4
+          },
+          "mdConverter.contextMenu.editor": {
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "%config.contextMenu.editor%",
+            "order": 5
+          },
+          "mdConverter.contextMenu.explorer": {
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "%config.contextMenu.explorer%",
+            "order": 6
+          },
+          "mdConverter.contextMenu.editorTab": {
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "%config.contextMenu.editorTab%",
+            "order": 7
+          },
+          "mdConverter.previewButton": {
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "%config.previewButton%",
+            "order": 8
+          }
+        }
+      },
+      {
+        "title": "%config.title.style%",
+        "order": 2,
+        "properties": {
+          "mdConverter.style.theme": {
+            "type": "string",
+            "enum": [
+              "github",
+              "academic",
+              "minimal",
+              "none"
+            ],
+            "enumDescriptions": [
+              "%config.style.theme.github%",
+              "%config.style.theme.academic%",
+              "%config.style.theme.minimal%",
+              "%config.style.theme.none%"
+            ],
+            "default": "github",
+            "markdownDescription": "%config.style.theme%",
+            "order": 1
+          },
+          "mdConverter.style.fontFamily": {
+            "type": "string",
+            "default": "",
+            "markdownDescription": "%config.style.fontFamily%",
+            "order": 2
+          },
+          "mdConverter.style.fontSize": {
+            "type": "string",
+            "default": "",
+            "markdownDescription": "%config.style.fontSize%",
+            "order": 3
+          },
+          "mdConverter.style.lineHeight": {
+            "type": "string",
+            "default": "",
+            "markdownDescription": "%config.style.lineHeight%",
+            "order": 4
+          },
+          "mdConverter.style.paragraphSpacing": {
+            "type": "string",
+            "default": "",
+            "markdownDescription": "%config.style.paragraphSpacing%",
+            "order": 5
+          },
+          "mdConverter.style.textColor": {
+            "type": "string",
+            "default": "",
+            "markdownDescription": "%config.style.textColor%",
+            "order": 6
+          },
+          "mdConverter.style.headingColor": {
+            "type": "string",
+            "default": "",
+            "markdownDescription": "%config.style.headingColor%",
+            "order": 7
+          },
+          "mdConverter.style.linkColor": {
+            "type": "string",
+            "default": "",
+            "markdownDescription": "%config.style.linkColor%",
+            "order": 8
+          },
+          "mdConverter.style.codeFontFamily": {
+            "type": "string",
+            "default": "",
+            "markdownDescription": "%config.style.codeFontFamily%",
+            "order": 9
+          },
+          "mdConverter.style.codeFontSize": {
+            "type": "string",
+            "default": "",
+            "markdownDescription": "%config.style.codeFontSize%",
+            "order": 10
+          },
+          "mdConverter.style.codeTheme": {
+            "type": "string",
+            "default": "github-light",
+            "markdownDescription": "%config.style.codeTheme%",
+            "order": 11
+          },
+          "mdConverter.style.customCss": {
+            "type": "string",
+            "default": "",
+            "editPresentation": "multilineText",
+            "markdownDescription": "%config.style.customCss%",
+            "order": 12
+          },
+          "mdConverter.style.stylesheets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "markdownDescription": "%config.style.stylesheets%",
+            "order": 13
+          }
+        }
+      },
+      {
+        "title": "%config.title.pdf%",
+        "order": 3,
+        "properties": {
+          "mdConverter.pdf.format": {
+            "type": "string",
+            "enum": [
+              "A3",
+              "A4",
+              "A5",
+              "Letter",
+              "Legal",
+              "Tabloid"
+            ],
+            "default": "A4",
+            "markdownDescription": "%config.pdf.format%",
+            "order": 1
+          },
+          "mdConverter.pdf.landscape": {
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "%config.pdf.landscape%",
+            "order": 2
+          },
+          "mdConverter.pdf.margin": {
+            "type": "object",
+            "properties": {
+              "top": {
+                "type": "string"
+              },
+              "right": {
+                "type": "string"
+              },
+              "bottom": {
+                "type": "string"
+              },
+              "left": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "default": {
+              "top": "2.54cm",
+              "right": "2.54cm",
+              "bottom": "2.54cm",
+              "left": "2.54cm"
+            },
+            "markdownDescription": "%config.pdf.margin%",
+            "order": 3
+          },
+          "mdConverter.pdf.printBackground": {
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "%config.pdf.printBackground%",
+            "order": 4
+          },
+          "mdConverter.pdf.displayHeaderFooter": {
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "%config.pdf.displayHeaderFooter%",
+            "order": 5
+          },
+          "mdConverter.pdf.headerTemplate": {
+            "type": "string",
+            "default": "<div style=\"font-size: 8px; width: 100%; padding: 0 2.54cm; color: #6e7781;\"><span class=\"title\"></span></div>",
+            "editPresentation": "multilineText",
+            "markdownDescription": "%config.pdf.headerTemplate%",
+            "order": 6
+          },
+          "mdConverter.pdf.footerTemplate": {
+            "type": "string",
+            "default": "<div style=\"font-size: 8px; width: 100%; padding: 0 2.54cm; text-align: center; color: #6e7781;\"><span class=\"pageNumber\"></span> / <span class=\"totalPages\"></span></div>",
+            "editPresentation": "multilineText",
+            "markdownDescription": "%config.pdf.footerTemplate%",
+            "order": 7
+          }
+        }
+      },
+      {
+        "title": "%config.title.image%",
+        "order": 4,
+        "properties": {
+          "mdConverter.image.width": {
+            "type": "number",
+            "default": 900,
+            "minimum": 200,
+            "maximum": 4000,
+            "markdownDescription": "%config.image.width%",
+            "order": 1
+          },
+          "mdConverter.image.quality": {
+            "type": "number",
+            "default": 90,
+            "minimum": 1,
+            "maximum": 100,
+            "markdownDescription": "%config.image.quality%",
+            "order": 2
+          }
+        }
+      },
+      {
+        "title": "%config.title.markdown%",
+        "order": 5,
+        "properties": {
+          "mdConverter.markdown.breaks": {
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "%config.markdown.breaks%",
+            "order": 1
+          },
+          "mdConverter.markdown.typographer": {
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "%config.markdown.typographer%",
+            "order": 2
+          },
+          "mdConverter.markdown.emoji": {
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "%config.markdown.emoji%",
+            "order": 3
+          },
+          "mdConverter.markdown.math": {
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "%config.markdown.math%",
+            "order": 4
+          },
+          "mdConverter.markdown.mathMacros": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "markdownDescription": "%config.markdown.mathMacros%",
+            "order": 5
+          },
+          "mdConverter.markdown.mermaid": {
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "%config.markdown.mermaid%",
+            "order": 6
+          },
+          "mdConverter.markdown.mermaidTheme": {
+            "type": "string",
+            "enum": [
+              "default",
+              "neutral",
+              "forest",
+              "dark",
+              "base"
+            ],
+            "default": "default",
+            "markdownDescription": "%config.markdown.mermaidTheme%",
+            "order": 7
+          },
+          "mdConverter.markdown.tocMinLevel": {
+            "type": "integer",
+            "default": 1,
+            "minimum": 1,
+            "maximum": 6,
+            "markdownDescription": "%config.markdown.tocMinLevel%",
+            "order": 8
+          },
+          "mdConverter.markdown.tocMaxLevel": {
+            "type": "integer",
+            "default": 3,
+            "minimum": 1,
+            "maximum": 6,
+            "markdownDescription": "%config.markdown.tocMaxLevel%",
+            "order": 9
+          }
+        }
+      },
+      {
+        "title": "%config.title.html%",
+        "order": 6,
+        "properties": {
+          "mdConverter.html.embedImages": {
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "%config.html.embedImages%",
+            "order": 1
+          }
+        }
+      },
+      {
+        "title": "%config.title.docx%",
+        "order": 7,
+        "properties": {
+          "mdConverter.docx.math": {
+            "type": "string",
+            "enum": [
+              "equation",
+              "text"
+            ],
+            "enumDescriptions": [
+              "%config.docx.math.equation%",
+              "%config.docx.math.text%"
+            ],
+            "default": "equation",
+            "markdownDescription": "%config.docx.math%",
+            "order": 1
+          },
+          "mdConverter.docx.mermaid": {
+            "type": "string",
+            "enum": [
+              "text",
+              "image"
+            ],
+            "enumDescriptions": [
+              "%config.docx.mermaid.text%",
+              "%config.docx.mermaid.image%"
+            ],
+            "default": "text",
+            "markdownDescription": "%config.docx.mermaid%",
+            "order": 2
+          },
+          "mdConverter.docx.header": {
+            "type": "string",
+            "default": "{title}",
+            "markdownDescription": "%config.docx.header%",
+            "order": 3
+          },
+          "mdConverter.docx.footer": {
+            "type": "string",
+            "default": "{page} / {pages}",
+            "markdownDescription": "%config.docx.footer%",
+            "order": 4
+          }
+        }
+      },
+      {
+        "title": "%config.title.browser%",
+        "order": 8,
+        "properties": {
+          "mdConverter.browser.preferred": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "chrome",
+              "edge",
+              "brave",
+              "chromium",
+              "vivaldi",
+              "firefox"
+            ],
+            "enumDescriptions": [
+              "%config.browser.preferred.auto%",
+              "Google Chrome",
+              "Microsoft Edge",
+              "Brave",
+              "Chromium",
+              "Vivaldi",
+              "%config.browser.preferred.firefox%"
+            ],
+            "default": "auto",
+            "markdownDescription": "%config.browser.preferred%",
+            "order": 1
+          },
+          "mdConverter.browser.executablePath": {
+            "type": "string",
+            "default": "",
+            "scope": "machine",
+            "markdownDescription": "%config.browser.executablePath%",
+            "order": 2
+          },
+          "mdConverter.browser.blockRemoteResources": {
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "%config.browser.blockRemoteResources%",
+            "order": 3
+          },
+          "mdConverter.browser.timeout": {
+            "type": "number",
+            "default": 60,
+            "minimum": 5,
+            "maximum": 600,
+            "markdownDescription": "%config.browser.timeout%",
+            "order": 4
+          }
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "build": "node esbuild.mjs --production",
+    "typecheck": "tsc --noEmit",
+    "test": "node esbuild.mjs --tests && node --test out/test/*.test.js",
+    "vscode:prepublish": "npm run typecheck && npm run build",
+    "package": "vsce package",
+    "publish:vscode": "vsce publish",
+    "publish:openvsx": "ovsx publish"
+  },
+  "dependencies": {
+    "katex": "^0.19.1",
+    "mathml2omml": "^0.5.0",
+    "puppeteer-core": "^24.43.1",
+    "shiki": "^4.6.0"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.2.0",
+    "@types/node": "^20.19.43",
+    "@types/vscode": "~1.90.0",
+    "@vscode/vsce": "^4.1.1",
+    "docx": "^9.16.2",
+    "esbuild": "^0.28.2",
+    "github-slugger": "^2.0.0",
+    "markdown-it": "^15.0.3",
+    "markdown-it-anchor": "^10.1.0",
+    "markdown-it-emoji": "^3.1.0",
+    "markdown-it-footnote": "^4.0.0",
+    "markdown-it-github-alerts": "^1.0.1",
+    "markdown-it-task-lists": "^2.1.1",
+    "mermaid": "^12.4.1",
+    "ovsx": "^1.4.0",
+    "typescript": "^7.0.2",
+    "yaml": "^2.9.1"
+  },
+  "icon": "media/icon.png",
+  "overrides": {
+    "basic-ftp": "^6.2.6",
+    "chromium-bidi": {
+      "zod": "^4.6.6"
+    },
+    "@vscode/vsce": {
+      "minimatch": "^11.0.10"
+    }
+  }
+}

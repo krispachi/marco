@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f766e"/>
+      <stop offset="1" stop-color="#0c3b4a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.2" cy="0.1" r="0.9">
+      <stop offset="0" stop-color="#5eead4" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#5eead4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+  <rect width="256" height="256" rx="56" fill="url(#glow)"/>
+  <rect x="40" y="70" width="176" height="116" rx="22" fill="none" stroke="#ffffff" stroke-width="10"/>
+  <g>
+    <path d="M54 158V98h14l10 16 10-16h14v60H88v-34l-10 14-10-14v34z" fill="#ffffff"/>
+    <path d="M110 98h16a24 30 0 0 1 0 60h-16zM124 112v32h2a10 16 0 0 0 0-32z" fill="#ffffff" fill-rule="evenodd"/>
+    <path d="M162.26 125.05A17 17 0 0 1 191.02 115.98" fill="none" stroke="#fcd34d" stroke-width="8" stroke-linecap="round"/><path d="M196.96 110.04L197.55 122.51L185.08 121.92z" fill="#fcd34d" stroke="#fcd34d" stroke-width="2" stroke-linejoin="round"/><path d="M195.74 130.95A17 17 0 0 1 166.98 140.02" fill="none" stroke="#fcd34d" stroke-width="8" stroke-linecap="round"/><path d="M161.04 145.96L160.45 133.49L172.92 134.08z" fill="#fcd34d" stroke="#fcd34d" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+</svg>

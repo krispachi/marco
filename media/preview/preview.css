@@ -1,0 +1,218 @@
+/*
+ * Layout of the preview webview: a toolbar in VS Code's colors above a white page
+ * that uses the document's own styles. Loaded after the document CSS, so the rules
+ * here win where the two meet (body and the page frame).
+ */
+
+html,
+body.mdc-preview {
+  height: 100%;
+}
+
+body.mdc-preview {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 !important;
+  overflow: hidden;
+  background: var(--vscode-editorGroup-emptyBackground, var(--vscode-editor-background)) !important;
+}
+
+#toolbar,
+#customize,
+#message {
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+  line-height: 1.4;
+  color: var(--vscode-foreground);
+  background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+}
+
+#toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--vscode-panel-border, transparent);
+}
+
+#toolbar .spacer,
+#customize .spacer {
+  flex: 1;
+}
+
+#toolbar .export-label {
+  opacity: 0.75;
+}
+
+#draft-note {
+  font-style: italic;
+  color: var(--vscode-editorWarning-foreground, var(--vscode-foreground));
+}
+
+#toolbar button,
+#customize button {
+  padding: 3px 10px;
+  border: 1px solid var(--vscode-button-border, transparent);
+  border-radius: 2px;
+  font: inherit;
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+  cursor: pointer;
+}
+
+#toolbar button:hover,
+#customize button:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+
+#toolbar button.active,
+#customize button.secondary {
+  color: var(--vscode-button-secondaryForeground);
+  background: var(--vscode-button-secondaryBackground);
+}
+
+#customize button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+#customize button.link-button {
+  padding: 0;
+  border: 0;
+  color: var(--vscode-textLink-foreground);
+  background: none;
+}
+
+#customize button.link-button:hover {
+  text-decoration: underline;
+  background: none;
+}
+
+#toolbar select,
+#customize select,
+#customize input[type='text'] {
+  min-width: 0;
+  padding: 3px 6px;
+  border: 1px solid var(--vscode-dropdown-border, var(--vscode-input-border, transparent));
+  border-radius: 2px;
+  font: inherit;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+}
+
+#customize {
+  max-height: 45vh;
+  overflow: auto;
+  padding: 10px;
+  border-bottom: 1px solid var(--vscode-panel-border, transparent);
+}
+
+#customize[hidden] {
+  display: none;
+}
+
+#customize .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px 14px;
+}
+
+#customize .field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+}
+
+#customize .field > span {
+  opacity: 0.85;
+}
+
+#customize .field.changed > span::after {
+  content: ' *';
+  color: var(--vscode-editorWarning-foreground, inherit);
+}
+
+#customize .field.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+#customize .color-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#customize input[type='color'] {
+  width: 44px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--vscode-input-border, transparent);
+  background: none;
+}
+
+#customize input[type='color'].uses-theme {
+  opacity: 0.6;
+}
+
+#customize .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+#front-matter-note {
+  margin: 10px 0 0;
+  opacity: 0.8;
+}
+
+#message {
+  padding: 6px 10px;
+  white-space: pre-wrap;
+  color: var(--vscode-editorWarning-foreground, var(--vscode-foreground));
+  border-bottom: 1px solid var(--vscode-panel-border, transparent);
+}
+
+#message.error {
+  color: var(--vscode-errorForeground);
+}
+
+#message[hidden] {
+  display: none;
+}
+
+#viewport {
+  flex: 1;
+  overflow: auto;
+  padding: 24px;
+}
+
+#page {
+  box-sizing: border-box;
+  margin: 0 auto;
+  background: #ffffff;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+}
+
+#page .markdown-body {
+  max-width: none !important;
+  margin: 0 !important;
+}
+
+/* Page breaks cannot be shown as real pages here, so they are marked with a line. */
+#page .page-break {
+  height: 0;
+  margin: 18px 0;
+  border-top: 1px dashed #8c959f;
+}
+
+#page .mermaid-error {
+  color: #d1242f;
+  white-space: pre-wrap;
+}

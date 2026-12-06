@@ -1,0 +1,40 @@
+/Memory
+
+# Dependencies and build output
+node_modules/
+dist/
+out/
+*.vsix
+*.tsbuildinfo
+
+# VS Code test runs (@vscode/test-electron downloads VS Code here)
+.vscode-test/
+
+# Exported files from manual testing
+*.pdf
+*.docx
+test-output/
+
+# Logs and coverage
+*.log
+npm-debug.log*
+coverage/
+.nyc_output/
+
+# Local secrets and environment
+.env
+.env.*
+
+# Editor settings: share launch and tasks for F5, keep personal settings local
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*~
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+desktop.ini

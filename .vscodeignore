@@ -1,0 +1,41 @@
+# Everything listed here is left out of the published .vsix package.
+.vscode/**
+.github/**
+src/**
+test/**
+out/**
+Memory/**
+**/*.map
+**/*.ts
+esbuild.mjs
+tsconfig.json
+.gitignore
+*.vsix
+test-output/**
+
+# Large parts of dependencies that are never used at runtime.
+node_modules/**/*.md
+node_modules/**/*.map
+node_modules/**/test/**
+node_modules/**/tests/**
+node_modules/**/docs/**
+
+# The extension loads its dependencies with import(), so only their ES module builds run.
+node_modules/puppeteer-core/lib/cjs/**
+node_modules/puppeteer-core/lib/es5-iife/**
+node_modules/puppeteer-core/src/**
+node_modules/zod/src/**
+# KaTeX: fonts and styles are copied into dist/assets at build time; only the engine and mhchem are loaded.
+node_modules/katex/src/**
+node_modules/katex/contrib/**
+node_modules/katex/cli.js
+node_modules/katex/dist/fonts/**
+node_modules/katex/dist/*.css
+node_modules/katex/dist/*.min.js
+node_modules/katex/dist/contrib/**
+!node_modules/katex/dist/contrib/mhchem.js
+!node_modules/katex/dist/contrib/mhchem.mjs
+# Native builds for the Bare runtime, used only when puppeteer downloads a browser (never done here).
+node_modules/bare-*/prebuilds/**
+# Protocol schema files; puppeteer only uses the type definitions.
+node_modules/devtools-protocol/json/**
