@@ -49,19 +49,35 @@ if (args.has('--tests')) {
   await esbuild.build({ ...common, entryPoints, outdir: 'out/test', sourcemap: true });
 } else {
   copyAssets();
-  const context = await esbuild.context({
-    ...common,
-    // The DOCX writer is a separate file so it is only loaded when a DOCX file is exported.
-    entryPoints: { extension: 'src/extension.ts', docx: 'src/docx/index.ts' },
-    outdir: 'dist',
-    sourcemap: !production,
-    minify: production,
-  });
+  const contexts = [
+    await esbuild.context({
+      ...common,
+      // The DOCX writer is a separate file so it is only loaded when a DOCX file is exported.
+      entryPoints: { extension: 'src/extension.ts', docx: 'src/docx/index.ts' },
+      outdir: 'dist',
+      sourcemap: !production,
+      minify: production,
+    }),
+    // The visual editor runs in a webview: a browser bundle with its stylesheet.
+    await esbuild.context({
+      entryPoints: { editor: 'src/editor/webview/main.ts' },
+      outdir: 'dist/webview',
+      bundle: true,
+      platform: 'browser',
+      format: 'iife',
+      target: 'es2022',
+      logLevel: 'info',
+      sourcemap: !production,
+      minify: production,
+    }),
+  ];
 
   if (args.has('--watch')) {
-    await context.watch();
+    await Promise.all(contexts.map((context) => context.watch()));
   } else {
-    await context.rebuild();
-    await context.dispose();
+    for (const context of contexts) {
+      await context.rebuild();
+      await context.dispose();
+    }
   }
 }

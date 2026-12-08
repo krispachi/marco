@@ -5,6 +5,7 @@
 First working version.
 
 - Export Markdown to PDF, Word (DOCX), HTML, PNG and JPEG.
+- Visual (WYSIWYG) editor for Markdown files that keeps the formatting of untouched parts.
 - Live preview on the selected paper size, with a toolbar to adjust the look and save it to settings.
 - Word export with native headings, lists, tables, footnotes, header and footer, and editable equations.
 - Math with KaTeX, including mhchem chemistry and custom macros.

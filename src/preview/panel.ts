@@ -1,6 +1,7 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { getConfiguration, readSettings } from '../config';
+import { activeMarkdownUri, openLink } from '../documents';
 import { docxTheme } from '../docx/theme';
 import type { Exporter } from '../export/exporter';
 import { documentCss, escapeHtml } from '../html/document';
@@ -60,7 +61,7 @@ type WebviewMessage =
  * until typing pauses, and diagram and math assets are only loaded when used.
  */
 export class PreviewManager implements vscode.Disposable {
-  static readonly viewType = 'mdConverter.preview';
+  static readonly viewType = 'marco.preview';
 
   private panel: vscode.WebviewPanel | undefined;
   private documentUri: vscode.Uri | undefined;
@@ -88,10 +89,10 @@ export class PreviewManager implements vscode.Disposable {
         }
       }),
       vscode.workspace.onDidChangeConfiguration((event) => {
-        if (!this.panel || !event.affectsConfiguration('mdConverter')) {
+        if (!this.panel || !event.affectsConfiguration('marco')) {
           return;
         }
-        if (event.affectsConfiguration('mdConverter.browser.blockRemoteResources')) {
+        if (event.affectsConfiguration('marco.browser.blockRemoteResources')) {
           this.panel.webview.html = this.shellHtml(this.panel.webview);
         } else {
           this.scheduleRender(0);
@@ -118,7 +119,7 @@ export class PreviewManager implements vscode.Disposable {
 
   /** Opens the preview beside the editor, or brings it forward and switches to the document. */
   show(uri?: vscode.Uri): void {
-    const target = uri instanceof vscode.Uri ? uri : vscode.window.activeTextEditor?.document.uri;
+    const target = uri instanceof vscode.Uri ? uri : activeMarkdownUri();
     if (!target) {
       vscode.window.showErrorMessage(vscode.l10n.t('Open a Markdown file to preview it.'));
       return;
@@ -276,7 +277,7 @@ export class PreviewManager implements vscode.Disposable {
         await vscode.commands.executeCommand('workbench.action.openSettings', '@ext:' + this.extensionId());
         break;
       case 'openLink':
-        await this.openLink(message.href);
+        await openLink(this.documentUri, message.href);
         break;
       case 'reveal':
         await this.revealLine(message.line);
@@ -304,25 +305,6 @@ export class PreviewManager implements vscode.Disposable {
         ? vscode.l10n.t('Saved {0} style setting(s) to the workspace settings.', keys.length)
         : vscode.l10n.t('Saved {0} style setting(s) to your user settings.', keys.length),
     );
-  }
-
-  private async openLink(href: string): Promise<void> {
-    if (/^(https?|mailto):/i.test(href)) {
-      await vscode.env.openExternal(vscode.Uri.parse(href));
-      return;
-    }
-    if (!this.documentUri || /^[a-z][a-z0-9+.-]*:/i.test(href)) {
-      return;
-    }
-    const [file, fragment] = href.split('#');
-    let decoded = file;
-    try {
-      decoded = decodeURI(file);
-    } catch {
-      // Use the text as written.
-    }
-    const target = vscode.Uri.file(path.resolve(path.dirname(this.documentUri.fsPath), decoded));
-    await vscode.commands.executeCommand('vscode.open', fragment ? target.with({ fragment }) : target);
   }
 
   /** Double-clicking the preview moves the editor to the matching source line. */
@@ -386,7 +368,7 @@ export class PreviewManager implements vscode.Disposable {
 <link rel="stylesheet" href="${asset('dist', 'assets', 'katex', 'katex.min.css')}">
 <link rel="stylesheet" href="${asset('media', 'preview', 'preview.css')}">
 </head>
-<body class="mdc-preview" data-mermaid-src="${asset('dist', 'assets', 'mermaid.min.js')}">
+<body class="marco-preview" data-mermaid-src="${asset('dist', 'assets', 'mermaid.min.js')}">
 <header id="toolbar">
   <button type="button" id="toggle-customize" aria-expanded="false">${escapeHtml(t('Customize'))}</button>
   <select id="zoom" title="${escapeHtml(t('Zoom'))}">

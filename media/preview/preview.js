@@ -187,7 +187,7 @@
       let svg = diagramCache.get(key);
       if (svg === undefined) {
         try {
-          svg = (await window.mermaid.render(`mdc-diagram-${++diagramCounter}`, source)).svg;
+          svg = (await window.mermaid.render(`marco-diagram-${++diagramCounter}`, source)).svg;
         } catch (error) {
           svg = `<span class="mermaid-error">${escapeText(error && error.message ? error.message : String(error))}</span>`;
         }

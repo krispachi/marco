@@ -5,11 +5,11 @@
  */
 
 html,
-body.mdc-preview {
+body.marco-preview {
   height: 100%;
 }
 
-body.mdc-preview {
+body.marco-preview {
   display: flex;
   flex-direction: column;
   margin: 0;

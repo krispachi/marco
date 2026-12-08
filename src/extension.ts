@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
 import { selectBrowserCommand } from './browser/select';
 import { readSettings } from './config';
+import { activeMarkdownUri, VISUAL_EDITOR_VIEW_TYPE } from './documents';
+import { VisualEditorProvider } from './editor/provider';
 import { Exporter, formatLabel } from './export/exporter';
 import { PreviewManager } from './preview/panel';
 import { Assets } from './render/assets';
@@ -14,7 +16,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const assets = new Assets(context.extensionUri.fsPath);
   const exporter = new Exporter(assets);
   const preview = new PreviewManager(context.extensionUri, assets, exporter);
-  context.subscriptions.push(exporter, preview);
+  context.subscriptions.push(exporter, preview, VisualEditorProvider.register(context, assets));
 
   // Commands from the Explorer receive the clicked file and the whole selection,
   // so several Markdown files can be exported at once.
@@ -28,12 +30,12 @@ export function activate(context: vscode.ExtensionContext): void {
   const register = (id: string, handler: (...args: any[]) => unknown) =>
     context.subscriptions.push(vscode.commands.registerCommand(id, handler));
 
-  register('mdConverter.exportPdf', exportCommand(['pdf']));
-  register('mdConverter.exportDocx', exportCommand(['docx']));
-  register('mdConverter.exportHtml', exportCommand(['html']));
-  register('mdConverter.exportPng', exportCommand(['png']));
-  register('mdConverter.exportJpeg', exportCommand(['jpeg']));
-  register('mdConverter.exportAs', async (uri?: vscode.Uri, selection?: vscode.Uri[]) => {
+  register('marco.exportPdf', exportCommand(['pdf']));
+  register('marco.exportDocx', exportCommand(['docx']));
+  register('marco.exportHtml', exportCommand(['html']));
+  register('marco.exportPng', exportCommand(['png']));
+  register('marco.exportJpeg', exportCommand(['jpeg']));
+  register('marco.exportAs', async (uri?: vscode.Uri, selection?: vscode.Uri[]) => {
     const picked = await vscode.window.showQuickPick(
       ALL_FORMATS.map((format) => ({ label: formatLabel(format), format })),
       { canPickMany: true, title: vscode.l10n.t('Export as'), placeHolder: vscode.l10n.t('Select one or more formats') },
@@ -42,11 +44,19 @@ export function activate(context: vscode.ExtensionContext): void {
       await exportCommand(picked.map((item) => item.format))(uri, selection);
     }
   });
-  register('mdConverter.openPreview', (uri?: vscode.Uri) => preview.show(uri));
-  register('mdConverter.selectBrowser', selectBrowserCommand);
-  register('mdConverter.exportSettings', () => exportSettingsCommand(context.extension));
-  register('mdConverter.importSettings', () => importSettingsCommand(context.extension));
-  register('mdConverter.removeData', () => removeDataCommand(context));
+  register('marco.openPreview', (uri?: vscode.Uri) => preview.show(uri));
+  register('marco.openEditor', async (uri?: vscode.Uri) => {
+    const target = uri instanceof vscode.Uri ? uri : activeMarkdownUri();
+    if (!target) {
+      vscode.window.showErrorMessage(vscode.l10n.t('Open a Markdown file to edit it visually.'));
+      return;
+    }
+    await vscode.commands.executeCommand('vscode.openWith', target, VISUAL_EDITOR_VIEW_TYPE);
+  });
+  register('marco.selectBrowser', selectBrowserCommand);
+  register('marco.exportSettings', () => exportSettingsCommand(context.extension));
+  register('marco.importSettings', () => importSettingsCommand(context.extension));
+  register('marco.removeData', () => removeDataCommand(context));
 
   context.subscriptions.push(
     vscode.workspace.onDidSaveTextDocument((document) => {

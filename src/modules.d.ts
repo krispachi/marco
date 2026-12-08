@@ -18,3 +18,6 @@ declare module 'markdown-it-emoji' {
   export const light: PluginSimple;
   export const bare: PluginSimple;
 }
+
+// Stylesheets imported by the webview bundle; esbuild writes them to a .css file.
+declare module '*.css';

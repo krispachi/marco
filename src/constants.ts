@@ -2,10 +2,10 @@
 // rename only touches this file, package.json and package.nls*.json.
 
 /** Shown in the output channel and in messages. */
-export const EXTENSION_TITLE = 'MD Converter';
+export const EXTENSION_TITLE = 'Marco';
 
 /** Identifies files written by "Export Settings". */
-export const SETTINGS_FILE_TYPE = 'md-converter-settings';
+export const SETTINGS_FILE_TYPE = 'marco-settings';
 
 /** Prefix of the temporary folders used while rendering. */
-export const TEMP_PREFIX = 'md-converter-';
+export const TEMP_PREFIX = 'marco-';

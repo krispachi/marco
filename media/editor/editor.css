@@ -1,0 +1,243 @@
+/*
+ * Layout of the visual editor: a toolbar in VS Code's colors above a white page that
+ * uses the document's own styles, so editing looks like the exported result.
+ */
+
+html,
+body.marco-editor {
+  height: 100%;
+}
+
+body.marco-editor {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 !important;
+  overflow: hidden;
+  background: var(--vscode-editorGroup-emptyBackground, var(--vscode-editor-background)) !important;
+}
+
+#toolbar,
+.notice {
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+  line-height: 1.4;
+  color: var(--vscode-foreground);
+  background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+}
+
+#toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--vscode-panel-border, transparent);
+}
+
+#toolbar .group {
+  display: flex;
+  gap: 2px;
+}
+
+#toolbar .spacer {
+  flex: 1;
+}
+
+#toolbar button {
+  min-width: 28px;
+  padding: 3px 7px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  font: inherit;
+  color: var(--vscode-foreground);
+  background: transparent;
+  cursor: pointer;
+}
+
+#toolbar button:hover {
+  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.2));
+}
+
+#toolbar button.active {
+  color: var(--vscode-inputOption-activeForeground, var(--vscode-foreground));
+  background: var(--vscode-inputOption-activeBackground, rgba(128, 128, 128, 0.3));
+  border-color: var(--vscode-inputOption-activeBorder, transparent);
+}
+
+#toolbar button[data-host] {
+  color: var(--vscode-button-secondaryForeground);
+  background: var(--vscode-button-secondaryBackground);
+}
+
+#toolbar button[data-host]:hover {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+
+#toolbar button:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+.notice {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--vscode-panel-border, transparent);
+  color: var(--vscode-editorWarning-foreground, var(--vscode-foreground));
+}
+
+.notice[hidden] {
+  display: none;
+}
+
+#scroller {
+  flex: 1;
+  overflow: auto;
+  padding: 24px 16px 48px;
+}
+
+.page {
+  box-sizing: border-box;
+  max-width: 860px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 48px 56px;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: 24px 20px;
+  }
+}
+
+/* Front matter, edited as plain text. */
+#front-matter {
+  margin: 0 0 20px;
+  padding: 6px 10px;
+  border: 1px dashed #c0c4cc;
+  border-radius: 4px;
+  font-family: var(--vscode-font-family);
+  font-size: 12px;
+  color: #57606a;
+}
+
+#front-matter[hidden] {
+  display: none;
+}
+
+#front-matter summary {
+  cursor: pointer;
+}
+
+#front-matter textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 6px;
+  padding: 6px;
+  border: 1px solid #d0d7de;
+  border-radius: 3px;
+  font-family: var(--doc-code-font-family, monospace);
+  font-size: 12px;
+  color: #1f2328;
+  background: #f6f8fa;
+  resize: vertical;
+}
+
+/* The editing surface. */
+#editor .ProseMirror {
+  min-height: 60vh;
+  outline: none;
+}
+
+#editor .ProseMirror > :first-child {
+  margin-top: 0;
+}
+
+#editor .ProseMirror-selectednode {
+  outline: 2px solid #4a90e2;
+}
+
+#editor img {
+  max-width: 100%;
+}
+
+/* Raw HTML kept from the source, such as <!-- pagebreak -->. */
+#editor span[data-type='html'] {
+  padding: 0 3px;
+  border-radius: 3px;
+  font-family: var(--doc-code-font-family, monospace);
+  font-size: 0.85em;
+  color: #6e7781;
+  background: #f0f0f0;
+}
+
+/* Math is edited as LaTeX source. */
+#editor code.marco-math-inline {
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+  color: #6f42c1;
+  background: #f3effa;
+}
+
+#editor pre.marco-math-block {
+  position: relative;
+  padding: 10px 12px;
+  border-left: 3px solid #8250df;
+  border-radius: 3px;
+  color: #3b2a6b;
+  background: #f6f3fc;
+  text-align: left;
+}
+
+#editor pre.marco-math-block::before {
+  content: '∑';
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  color: #8250df;
+  opacity: 0.6;
+}
+
+/* Language label on code blocks. */
+#editor pre[data-language] {
+  position: relative;
+}
+
+#editor pre[data-language]::before {
+  content: attr(data-language);
+  position: absolute;
+  top: 2px;
+  right: 8px;
+  font-size: 11px;
+  opacity: 0.55;
+}
+
+/* Task list checkboxes drawn by the editor. */
+#editor li[data-item-type='task'] {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45em;
+  margin-left: -1.3em;
+  list-style: none;
+}
+
+#editor li[data-item-type='task'] > :not(input) {
+  flex: 1;
+  min-width: 0;
+}
+
+#editor .milkdown-task-checkbox {
+  margin: 0;
+  cursor: pointer;
+}
+
+/* Tables: show cell borders while editing, whatever the theme. */
+#editor table td,
+#editor table th {
+  min-width: 3em;
+}
+
+#editor .selectedCell {
+  background: rgba(74, 144, 226, 0.15);
+}

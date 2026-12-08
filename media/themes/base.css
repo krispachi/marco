@@ -70,6 +70,24 @@ code, kbd, samp, pre {
   font-family: var(--doc-code-font-family);
 }
 
+/*
+ * VS Code webviews (preview, visual editor) add their own colors to code and quotes,
+ * made for the editor theme rather than a white page. Keep the document's colors.
+ */
+code, kbd, samp {
+  color: inherit;
+}
+
+pre code {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+blockquote {
+  background: transparent;
+}
+
 pre {
   /* Long lines wrap instead of being cut off at the page edge. */
   white-space: pre-wrap;

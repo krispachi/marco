@@ -3,6 +3,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as vscode from 'vscode';
+import { activeMarkdownUri } from '../documents';
 import { resolveBrowser, supportsHeaderFooter, type BrowserInfo } from '../browser/detect';
 import { showBrowserProblem, type BrowserProblem } from '../browser/select';
 import { BrowserSession } from '../browser/session';
@@ -148,7 +149,7 @@ export class Exporter implements vscode.Disposable {
   }
 
   private async loadSource(target: vscode.Uri | undefined): Promise<SourceDocument | undefined> {
-    const uri = target ?? vscode.window.activeTextEditor?.document.uri;
+    const uri = target ?? activeMarkdownUri();
     if (!uri) {
       vscode.window.showErrorMessage(vscode.l10n.t('Open a Markdown file to export it.'));
       return undefined;
@@ -218,12 +219,12 @@ export class Exporter implements vscode.Disposable {
       // Draw the diagrams once with the browser, so the HTML file needs no script.
       // Without a browser, the Mermaid script is put inside the file instead.
       try {
-        const loader = `<script src="${escapeHtml(pathToFileURL(this.assets.mermaidFile).href)}" data-mdc-runtime></script>`;
+        const loader = `<script src="${escapeHtml(pathToFileURL(this.assets.mermaidFile).href)}" data-marco-runtime></script>`;
         const page = buildHtmlDocument({ ...parts, bodyEnd: mermaidElements(loader, options.markdown.mermaidTheme) });
         const session = await scope.browserSession();
         html = await session.renderStaticHtml(await scope.writeTemp('diagrams.html', page));
       } catch (error) {
-        const loader = `<script data-mdc-runtime>\n${protectScript(await this.assets.mermaidScript())}\n</script>`;
+        const loader = `<script data-marco-runtime>\n${protectScript(await this.assets.mermaidScript())}\n</script>`;
         html = buildHtmlDocument({ ...parts, bodyEnd: mermaidElements(loader, options.markdown.mermaidTheme) });
         warnings.push(
           error instanceof BrowserNotAvailableError
@@ -250,7 +251,7 @@ export class Exporter implements vscode.Disposable {
     warnings.push(...rendered.warnings);
 
     const head = rendered.features.math ? [`<style>\n${await this.assets.katexStyle()}\n</style>`] : [];
-    const loader = `<script src="${escapeHtml(pathToFileURL(this.assets.mermaidFile).href)}" data-mdc-runtime></script>`;
+    const loader = `<script src="${escapeHtml(pathToFileURL(this.assets.mermaidFile).href)}" data-marco-runtime></script>`;
     const html = buildHtmlDocument({
       title: doc.title,
       bodyHtml: rendered.html,
@@ -337,7 +338,7 @@ export class Exporter implements vscode.Disposable {
     }
 
     try {
-      const loader = `<script src="${escapeHtml(pathToFileURL(this.assets.mermaidFile).href)}" data-mdc-runtime></script>`;
+      const loader = `<script src="${escapeHtml(pathToFileURL(this.assets.mermaidFile).href)}" data-marco-runtime></script>`;
       const page = buildHtmlDocument({
         title: doc.title,
         bodyHtml: sources.map((source) => `<div class="mermaid-diagram"><pre class="mermaid">${escapeHtml(source)}</pre></div>`).join('\n'),

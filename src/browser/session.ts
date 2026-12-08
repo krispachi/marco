@@ -95,7 +95,7 @@ export class BrowserSession {
     let html = '';
     await this.withPage(htmlFile, async (page) => {
       html = await page.evaluate(() => {
-        document.querySelectorAll('script[data-mdc-runtime]').forEach((element) => element.remove());
+        document.querySelectorAll('script[data-marco-runtime]').forEach((element) => element.remove());
         return document.documentElement.outerHTML;
       });
     });
@@ -146,7 +146,7 @@ export class BrowserSession {
       // Wait for diagrams (see mermaidElements) and web fonts, otherwise the page
       // could be printed half drawn or measured with a fallback font.
       await page.evaluate(async () => {
-        await (window as unknown as { mdcReady?: Promise<void> }).mdcReady;
+        await (window as unknown as { marcoReady?: Promise<void> }).marcoReady;
         await document.fonts.ready;
       });
       await action(page);

@@ -4,7 +4,7 @@ import { contributedSettings, getConfiguration, isPortableSetting, isValidSettin
 import { SETTINGS_FILE_TYPE } from '../constants';
 
 // Settings files contain only this extension's configuration, never document content
-// or anything about the user. Keys are stored without the "mdConverter." prefix so
+// or anything about the user. Keys are stored without the "marco." prefix so
 // that a file keeps working if the prefix is renamed one day.
 interface SettingsFile {
   type: string;

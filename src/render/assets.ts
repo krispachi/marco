@@ -65,14 +65,14 @@ export class Assets {
 
 /**
  * Elements that draw Mermaid diagrams once the page has loaded. The page sets
- * window.mdcReady to a promise that settles when every diagram is drawn, so the
+ * window.marcoReady to a promise that settles when every diagram is drawn, so the
  * browser export can wait for it before printing.
  *
  * @param loader a <script> element that loads Mermaid, either by src or inline.
  */
 export function mermaidElements(loader: string, theme: MermaidTheme): string[] {
-  const init = `<script data-mdc-runtime>
-window.mdcReady = (async function () {
+  const init = `<script data-marco-runtime>
+window.marcoReady = (async function () {
   try {
     mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: ${JSON.stringify(theme)} });
     await mermaid.run({ querySelector: '.mermaid', suppressErrors: true });

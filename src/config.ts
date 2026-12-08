@@ -5,7 +5,7 @@ import type { ConverterSettings } from './types';
  * Prefix of every setting, as declared in package.json. If the prefix changes,
  * update package.json (settings, commands and menus) together with this constant.
  */
-export const CONFIG_SECTION = 'mdConverter';
+export const CONFIG_SECTION = 'marco';
 
 export function getConfiguration(resource?: vscode.Uri): vscode.WorkspaceConfiguration {
   return vscode.workspace.getConfiguration(CONFIG_SECTION, resource);
