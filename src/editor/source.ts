@@ -35,8 +35,10 @@ export interface NormalizedMath {
   parts: RewrittenPart[];
 }
 
-// \[ ... \] on lines of their own, \[ ... \] inside a line, and \( ... \).
-const MATH_DELIMITERS = /(?<=^|\n)([ \t]*)\\\[([\s\S]+?)\\\][ \t]*(?=\n|$)|\\\[([^\n]+?)\\\]|\\\(([^\n]+?)\\\)/g;
+// \[ ... \] starting a line and ending at the end of a line, with no \] in between (as
+// the exporter reads it), and \( ... \). Escaped brackets inside a line, such as the
+// citation \[1\], are text for the exporter, so they stay text here too.
+const MATH_DELIMITERS = /(?<=^|\n)([ \t]{0,3})\\\[((?:(?!\\\])[\s\S])+?)\\\][ \t]*(?=\n|$)|\\\(([^\n]+?)\\\)/g;
 
 /**
  * Rewrites \( \) and \[ \] math as $ $ and $$ $$, outside code. The visual editor only
@@ -57,12 +59,10 @@ export function normalizeMathDelimiters(text: string): NormalizedMath {
     if (code.some(([codeFrom, codeTo]) => from < codeTo && to > codeFrom)) {
       continue;
     }
-    const [, indent, block, display, inline] = match;
+    const [, indent, block, inline] = match;
     let replacement: string;
     if (block !== undefined) {
       replacement = `${indent}$$\n${block.trim()}\n${indent}$$`;
-    } else if (display !== undefined) {
-      replacement = `$$${display.trim()}$$`;
     } else {
       replacement = `$${inline.trim()}$`;
     }
@@ -148,13 +148,64 @@ export function restoreUnedited(original: string, normalized: NormalizedMath, ou
 /**
  * Undoes escapes the Markdown writer adds to Marco's own markers, so an edited
  * paragraph still holds a working [[toc]] or a GitHub alert marker such as [!NOTE].
+ * Only the edited lines are touched: an escape the author wrote elsewhere stays.
  */
-export function restoreMarkers(markdown: string): string {
+export function restoreMarkers(before: string, after: string): string {
+  const change = minimalChange(before, after);
+  if (!change) {
+    return after;
+  }
+  const from = after.lastIndexOf('\n', change.start - 1) + 1;
+  const lineEnd = after.indexOf('\n', change.start + change.text.length);
+  const to = lineEnd === -1 ? after.length : lineEnd;
+  return after.slice(0, from) + unescapeMarkers(after.slice(from, to)) + after.slice(to);
+}
+
+function unescapeMarkers(markdown: string): string {
   return markdown
     .replace(/^([ \t]*)\\\[\\\[toc\]\]?[ \t]*$/gim, '$1[[toc]]')
     .replace(/^([ \t]*)\\\[toc\][ \t]*$/gim, '$1[toc]')
     .replace(/^([ \t]*)\\\$\{toc\}[ \t]*$/gim, '$1${toc}')
     .replace(/^((?:[ \t]*>)+[ \t]*)\\\[!(note|tip|important|warning|caution)\]/gim, '$1[!$2]');
+}
+
+/**
+ * The Markdown writer escapes every literal dollar ("\$5"), even where it could never
+ * start or end a formula. In the edited lines only, such escapes are removed again
+ * when the dollar is safe under the exporter's (Pandoc's) rules:
+ * - it cannot close a formula: a space (or the line start) is before it, or a digit after it;
+ * - it cannot open one: a space follows it, or no dollar later in the paragraph could close.
+ */
+export function restoreDollars(before: string, after: string): string {
+  const change = minimalChange(before, after);
+  if (!change || !after.includes('\\$')) {
+    return after;
+  }
+  const editedEnd = change.start + change.text.length;
+  const from = after.lastIndexOf('\n', change.start - 1) + 1;
+  const lineEnd = after.indexOf('\n', editedEnd);
+  const to = lineEnd === -1 ? after.length : lineEnd;
+  const code = codeRanges(after);
+
+  let result = '';
+  let last = from;
+  for (let index = after.indexOf('\\$', from); index !== -1 && index < to; index = after.indexOf('\\$', index + 2)) {
+    if (after[index - 1] === '\\' || code.some(([codeFrom, codeTo]) => index >= codeFrom && index < codeTo)) {
+      continue;
+    }
+    const previous = after[index - 1] ?? '\n';
+    const next = after[index + 2] ?? '\n';
+    const cannotClose = /[\s(]/.test(previous) || /\d/.test(next);
+    const paragraphEnd = after.indexOf('\n\n', index);
+    const rest = after.slice(index + 2, paragraphEnd === -1 ? after.length : paragraphEnd);
+    // A raw dollar after a non-space character, not followed by a digit, could close.
+    const cannotOpen = /\s/.test(next) || !/(?<=[^\s\\])\$(?!\d)/.test(rest);
+    if (cannotClose && cannotOpen) {
+      result += after.slice(last, index);
+      last = index + 1;
+    }
+  }
+  return after.slice(0, from) + result + after.slice(last);
 }
 
 export interface TextChange {

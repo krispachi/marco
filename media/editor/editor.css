@@ -96,6 +96,7 @@ body.marco-editor {
 }
 
 .page {
+  position: relative;
   box-sizing: border-box;
   max-width: 860px;
   min-height: 100%;
@@ -172,45 +173,286 @@ body.marco-editor {
   background: #f0f0f0;
 }
 
-/* Math is edited as LaTeX source. */
-#editor code.marco-math-inline {
-  padding: 0.1em 0.3em;
+/* Inline formulas, drawn by KaTeX. */
+#editor .marco-math-inline {
+  padding: 0 1px;
   border-radius: 3px;
-  color: #6f42c1;
-  background: #f3effa;
+  cursor: pointer;
 }
 
-#editor pre.marco-math-block {
+#editor .marco-math-inline:hover {
+  background: rgba(130, 80, 223, 0.08);
+}
+
+#editor .marco-math-inline.ProseMirror-selectednode {
+  outline: none;
+  background: rgba(130, 80, 223, 0.16);
+}
+
+/*
+ * Blocks that are drawn (display math, Mermaid, ```math): the drawing shows, and
+ * the source appears above it while the cursor is in the block.
+ */
+#editor .marco-rendered-block {
   position: relative;
-  padding: 10px 12px;
+  margin: 0 0 1em;
+}
+
+#editor .marco-rendered-block > .marco-code-header,
+#editor .marco-rendered-block > pre.marco-source {
+  display: none;
+}
+
+#editor .marco-rendered-block.marco-active > .marco-code-header {
+  display: flex;
+}
+
+#editor .marco-rendered-block.marco-active > pre.marco-source {
+  display: block;
+  margin-bottom: 6px;
+}
+
+#editor .marco-math-block > pre.marco-source {
   border-left: 3px solid #8250df;
-  border-radius: 3px;
   color: #3b2a6b;
   background: #f6f3fc;
+}
+
+#editor .marco-preview {
+  min-height: 1.5em;
+  padding: 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  overflow-x: auto;
+}
+
+#editor .marco-rendered-block:not(.marco-active) > .marco-preview:hover {
+  background: rgba(128, 128, 128, 0.07);
+}
+
+#editor .marco-rendered-block.marco-active > .marco-preview {
+  border: 1px dashed #d0d7de;
+}
+
+#editor .marco-code-block[data-kind='mermaid'] > .marco-preview {
+  text-align: center;
+}
+
+#editor .marco-code-block[data-kind='code'] > .marco-preview {
+  display: none;
+}
+
+#editor .marco-placeholder {
+  font-family: var(--vscode-font-family);
+  font-size: 12px;
+  font-style: italic;
+  color: #8c959f;
+}
+
+#editor .mermaid-error {
+  display: block;
+  font-family: var(--doc-code-font-family, monospace);
+  font-size: 12px;
+  white-space: pre-wrap;
+  text-align: left;
+  color: #cf222e;
+}
+
+/* Code blocks: a language field above the code. */
+#editor .marco-code-block {
+  margin: 0 0 1em;
+}
+
+#editor .marco-code-block > pre {
+  margin: 0;
+}
+
+#editor .marco-code-header {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: -1px;
+}
+
+#editor .marco-code-language {
+  width: 9em;
+  padding: 1px 6px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  font-family: var(--vscode-font-family);
+  font-size: 11px;
+  text-align: right;
+  color: #6e7781;
+  background: transparent;
+}
+
+#editor .marco-code-language:hover,
+#editor .marco-code-language:focus {
+  border-color: #d0d7de;
+  outline: none;
+  background: #ffffff;
+}
+
+/* GitHub alerts: the [!TYPE] marker is shown as the box title. */
+#editor .marco-alert-marker {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Floating menus and toolbars. */
+.marco-floating {
+  position: absolute;
+  z-index: 20;
+  box-sizing: border-box;
+  font-family: var(--vscode-font-family);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--vscode-editorWidget-foreground, var(--vscode-foreground));
+  background: var(--vscode-editorWidget-background, #252526);
+  border: 1px solid var(--vscode-editorWidget-border, var(--vscode-widget-border, rgba(128, 128, 128, 0.35)));
+  border-radius: 5px;
+  box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.35));
+}
+
+.marco-floating[hidden] {
+  display: none;
+}
+
+.marco-floating button {
+  padding: 3px 7px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.marco-floating button:hover:not(:disabled),
+.marco-floating button.active {
+  background: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.25));
+}
+
+.marco-floating button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.marco-floating button.danger:hover {
+  color: var(--vscode-errorForeground, #f14c4c);
+}
+
+.marco-selection-toolbar,
+.marco-table-toolbar {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+}
+
+.marco-table-toolbar .group {
+  display: flex;
+  gap: 1px;
+  padding-right: 3px;
+  border-right: 1px solid var(--vscode-editorWidget-border, rgba(128, 128, 128, 0.35));
+}
+
+.marco-table-toolbar .group:last-child {
+  border-right: none;
+}
+
+.marco-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  max-height: 300px;
+  padding: 3px;
+  overflow-y: auto;
+}
+
+.marco-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   text-align: left;
 }
 
-#editor pre.marco-math-block::before {
-  content: '∑';
-  position: absolute;
-  top: 4px;
-  right: 8px;
-  color: #8250df;
-  opacity: 0.6;
+.marco-menu button.active {
+  color: var(--vscode-list-activeSelectionForeground, inherit);
+  background: var(--vscode-list-activeSelectionBackground, rgba(0, 120, 212, 0.5));
 }
 
-/* Language label on code blocks. */
-#editor pre[data-language] {
-  position: relative;
+.marco-menu-icon {
+  display: inline-block;
+  width: 22px;
+  text-align: center;
+  opacity: 0.8;
 }
 
-#editor pre[data-language]::before {
-  content: attr(data-language);
-  position: absolute;
-  top: 2px;
-  right: 8px;
+.marco-menu-empty {
+  padding: 4px 8px;
+  opacity: 0.7;
+}
+
+.marco-alert-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--alert-color, #888888);
+}
+
+.marco-alert-swatch.markdown-alert-note { --alert-color: #0969da; }
+.marco-alert-swatch.markdown-alert-tip { --alert-color: #1a7f37; }
+.marco-alert-swatch.markdown-alert-important { --alert-color: #8250df; }
+.marco-alert-swatch.markdown-alert-warning { --alert-color: #9a6700; }
+.marco-alert-swatch.markdown-alert-caution { --alert-color: #d1242f; }
+
+/* Editing box for an inline formula. */
+.marco-math-editor {
+  width: 340px;
+  padding: 6px;
+}
+
+.marco-math-editor textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--vscode-input-border, transparent);
+  border-radius: 3px;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 12px;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  resize: vertical;
+}
+
+.marco-math-editor textarea:focus {
+  outline: 1px solid var(--vscode-focusBorder);
+}
+
+.marco-math-editor-preview {
+  min-height: 1.6em;
+  margin: 6px 0 4px;
+  padding: 6px;
+  border-radius: 3px;
+  overflow-x: auto;
+  text-align: center;
+  color: #1f2328;
+  background: #ffffff;
+}
+
+.marco-hint {
+  opacity: 0.7;
+}
+
+/* A one-line hint under the page. */
+.hint {
+  padding: 3px 12px;
+  border-top: 1px solid var(--vscode-panel-border, transparent);
+  font-family: var(--vscode-font-family);
   font-size: 11px;
-  opacity: 0.55;
+  color: var(--vscode-descriptionForeground, var(--vscode-foreground));
+  background: var(--vscode-sideBar-background, var(--vscode-editor-background));
 }
 
 /* Task list checkboxes drawn by the editor. */
@@ -232,6 +474,15 @@ body.marco-editor {
   cursor: pointer;
 }
 
+/* Tables as wide as their content, like the preview and the exports (the editor's
+   own table styles would stretch them over the whole page). */
+#editor .ProseMirror table {
+  width: max-content;
+  max-width: 100%;
+  table-layout: auto;
+  overflow: visible;
+}
+
 /* Tables: show cell borders while editing, whatever the theme. */
 #editor table td,
 #editor table th {
@@ -240,4 +491,155 @@ body.marco-editor {
 
 #editor .selectedCell {
   background: rgba(74, 144, 226, 0.15);
+}
+
+/* Syntax colors from the document's code theme (see highlight.ts). */
+#editor .marco-code-block.marco-colored > pre.marco-source {
+  color: var(--marco-code-fg);
+  background: var(--marco-code-bg);
+}
+
+/* Link bar. */
+.marco-link-bar {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  padding: 2px;
+}
+
+.marco-link-bar input {
+  width: 260px;
+  padding: 3px 6px;
+  border: 1px solid var(--vscode-input-border, transparent);
+  border-radius: 3px;
+  font: inherit;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  outline: none;
+}
+
+.marco-link-bar input:focus {
+  border-color: var(--vscode-focusBorder);
+}
+
+/* Footnotes. */
+#editor sup.marco-footnote-ref {
+  color: var(--doc-link-color, #0969da);
+  cursor: pointer;
+}
+
+#editor sup.marco-footnote-missing {
+  color: var(--vscode-errorForeground, #cf222e);
+}
+
+#editor dl[data-type='footnote_definition'],
+#editor dl.footnote-definition {
+  font-size: 0.9em;
+}
+
+/* Live table of contents under a [[toc]] marker. */
+#editor .marco-toc {
+  margin: 0 0 1em;
+  padding: 8px 12px;
+  border-left: 3px solid rgba(128, 128, 128, 0.4);
+  user-select: none;
+}
+
+#editor .marco-toc-title {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+#editor .marco-toc a {
+  display: block;
+  color: var(--doc-link-color, #0969da);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+#editor .marco-toc a:hover {
+  text-decoration: underline;
+}
+
+/* Keyboard shortcuts list. */
+.shortcuts {
+  position: fixed;
+  top: 40px;
+  right: 12px;
+  z-index: 30;
+  max-height: calc(100vh - 60px);
+  overflow: auto;
+  padding: 8px 12px;
+  font-family: var(--vscode-font-family);
+  font-size: 12px;
+  color: var(--vscode-editorWidget-foreground, var(--vscode-foreground));
+  background: var(--vscode-editorWidget-background, #252526);
+  border: 1px solid var(--vscode-editorWidget-border, var(--vscode-widget-border, rgba(128, 128, 128, 0.35)));
+  border-radius: 5px;
+  box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.35));
+}
+
+.shortcuts[hidden] {
+  display: none;
+}
+
+.shortcuts td {
+  padding: 2px 12px 2px 0;
+}
+
+.shortcuts kbd {
+  font-family: var(--vscode-editor-font-family, monospace);
+  white-space: nowrap;
+}
+
+.shortcuts p {
+  max-width: 320px;
+  margin: 8px 0 0;
+  opacity: 0.8;
+}
+
+/* Front matter title and author fields. */
+.front-matter-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 6px;
+}
+
+.front-matter-fields label {
+  display: flex;
+  flex: 1 1 200px;
+  gap: 6px;
+  align-items: center;
+}
+
+.front-matter-fields input {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 1px solid #d0d7de;
+  border-radius: 3px;
+  font: inherit;
+}
+
+.add-front-matter {
+  margin: 0 0 12px;
+  padding: 2px 0;
+  border: none;
+  font-family: var(--vscode-font-family);
+  font-size: 12px;
+  color: #57606a;
+  background: none;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.page:hover .add-front-matter,
+.add-front-matter:focus-visible {
+  opacity: 1;
+}
+
+.add-front-matter[hidden] {
+  display: none;
 }

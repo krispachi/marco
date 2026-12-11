@@ -12,7 +12,6 @@ import {
   insertImageCommand,
   toggleEmphasisCommand,
   toggleInlineCodeCommand,
-  toggleLinkCommand,
   toggleStrongCommand,
   toggleBlockquoteCommand,
   toggleBulletListCommand,
@@ -29,30 +28,38 @@ import {
   toggleTaskListCommand,
 } from '@milkdown/kit/preset/gfm';
 import { callCommand, getMarkdown, setMarkdown } from '@milkdown/kit/utils';
+import { readYamlValue, writeYamlValue } from '../frontMatterFields';
 import '@milkdown/kit/prose/view/style/prosemirror.css';
 import '@milkdown/kit/prose/tables/style/tables.css';
 import {
   joinFrontMatter,
   normalizeMathDelimiters,
+  restoreDollars,
   restoreMarkers,
   restoreUnedited,
   splitFrontMatter,
   type NormalizedMath,
 } from '../source';
-import { math } from './math';
+import { alerts } from './alerts';
+import { codeBlockView } from './code';
+import { footnotes, insertFootnote } from './footnotes';
+import { highlight } from './highlight';
+import { post, receiveAnswer, receiveMath, setFeatures, type features } from './host';
+import { imageDrop } from './images';
+import { editLink, links } from './links';
+import { insertInlineMath, math } from './math';
+import { selectionToolbar } from './selection';
+import { slashMenu } from './slash';
+import { tableTools } from './tables';
+import { tocOutline } from './toc';
 
 type HostMessage =
   | { type: 'update'; text: string }
-  | { type: 'style'; css: string }
-  | { type: 'link'; href: string }
-  | { type: 'image'; src: string; alt: string };
+  | { type: 'style'; css: string; features: typeof features }
+  | { type: 'image'; src: string; alt: string }
+  | { type: 'math'; items: Array<{ tex: string; display: boolean; html: string }> }
+  | { type: 'answer'; id: number; value: unknown };
 
-interface VsCodeApi {
-  postMessage(message: unknown): void;
-}
-declare function acquireVsCodeApi(): VsCodeApi;
-
-const vscode = acquireVsCodeApi();
 const HOST = 'host';
 
 let editor: Editor | undefined;
@@ -62,9 +69,14 @@ let originalBody = '';
 let normalized: NormalizedMath = { text: '', parts: [] };
 /** The full text last sent to or received from the extension. */
 let lastText = '';
+/** Set while the editor is being made, with the text that arrived meanwhile. */
+let creating = false;
+let waiting: string | undefined;
 
 const frontMatterBox = document.getElementById('front-matter') as HTMLDetailsElement;
 const frontMatterInput = document.getElementById('front-matter-text') as HTMLTextAreaElement;
+const frontMatterFields = [...document.querySelectorAll<HTMLInputElement>('.front-matter-fields input[data-key]')];
+const addFrontMatter = document.getElementById('add-front-matter') as HTMLButtonElement;
 const notice = document.getElementById('notice') as HTMLElement;
 
 async function create(text: string): Promise<void> {
@@ -90,6 +102,16 @@ async function create(text: string): Promise<void> {
     .use(gfm)
     .use(taskCheckboxPlugin)
     .use(math)
+    .use(codeBlockView)
+    .use(alerts)
+    .use(tableTools)
+    .use(slashMenu)
+    .use(selectionToolbar)
+    .use(imageDrop)
+    .use(links)
+    .use(footnotes)
+    .use(tocOutline)
+    .use(highlight)
     .use(listener)
     .use(clipboard)
     .create();
@@ -100,7 +122,9 @@ function prepare(text: string): string {
   const split = splitFrontMatter(text);
   frontMatter = split.frontMatter;
   frontMatterBox.hidden = !frontMatter;
+  addFrontMatter.hidden = !!frontMatter;
   frontMatterInput.value = frontMatter.replace(/^﻿?---[ \t]*\r?\n/, '').replace(/\r?\n(?:---|\.\.\.)[ \t]*\r?\n?$/, '');
+  showFrontMatterFields();
   originalBody = split.body;
   normalized = normalizeMathDelimiters(split.body);
   notice.hidden = normalized.parts.length === 0;
@@ -110,7 +134,7 @@ function prepare(text: string): string {
 function send(text: string): void {
   if (text !== lastText) {
     lastText = text;
-    vscode.postMessage({ type: 'edit', text });
+    post({ type: 'edit', text });
   }
 }
 
@@ -125,17 +149,47 @@ function update(text: string): void {
 
 /** The file's text for the editor's Markdown: front matter, body and Marco's markers. */
 function fullText(markdown: string): string {
-  return joinFrontMatter(frontMatter, restoreMarkers(restoreUnedited(originalBody, normalized, markdown)));
+  return joinFrontMatter(frontMatter, restoreMarkers(originalBody, restoreUnedited(originalBody, normalized, restoreDollars(normalized.text, markdown))));
 }
 
 function currentText(): string {
   return editor ? fullText(editor.action(getMarkdown())) : lastText;
 }
 
-frontMatterInput.addEventListener('input', () => {
+/** Puts the text box's content back between the --- fences and sends the document. */
+function frontMatterChanged(): void {
   const lines = frontMatterInput.value.replace(/\s+$/, '');
   frontMatter = lines ? `---\n${lines}\n---\n` : '';
   send(currentText());
+}
+
+frontMatterInput.addEventListener('input', () => {
+  frontMatterChanged();
+  showFrontMatterFields();
+});
+
+// Title and author fields edit the matching top-level lines of the front matter.
+function showFrontMatterFields(): void {
+  for (const field of frontMatterFields) {
+    if (field !== document.activeElement) {
+      field.value = readYamlValue(frontMatterInput.value, field.dataset.key ?? '');
+    }
+  }
+}
+
+for (const field of frontMatterFields) {
+  field.addEventListener('input', () => {
+    frontMatterInput.value = writeYamlValue(frontMatterInput.value, field.dataset.key ?? '', field.value);
+    frontMatterChanged();
+  });
+}
+
+addFrontMatter.addEventListener('click', () => {
+  frontMatterInput.value = '';
+  frontMatterBox.hidden = false;
+  frontMatterBox.open = true;
+  addFrontMatter.hidden = true;
+  frontMatterFields[0]?.focus();
 });
 
 // Toolbar.
@@ -155,8 +209,10 @@ const actions: Record<string, () => void> = {
   codeBlock: () => run(createCodeBlockCommand.key),
   table: () => run(insertTableCommand.key, { row: 3, col: 3 }),
   rule: () => run(insertHrCommand.key),
-  link: () => vscode.postMessage({ type: 'requestLink' }),
-  image: () => vscode.postMessage({ type: 'requestImage' }),
+  link: () => editor?.action((ctx) => editLink(ctx.get(editorViewCtx))),
+  formula: () => editor?.action((ctx) => insertInlineMath(ctx.get(editorViewCtx))),
+  footnote: () => editor?.action((ctx) => insertFootnote(ctx.get(editorViewCtx))),
+  image: () => post({ type: 'requestImage' }),
 };
 
 function run<T>(key: CmdKey<T>, payload?: T): void {
@@ -202,7 +258,7 @@ document.getElementById('toolbar')?.addEventListener('click', (event) => {
   if (button.dataset.action) {
     actions[button.dataset.action]?.();
   } else {
-    vscode.postMessage({ type: 'command', name: button.dataset.host, format: button.dataset.format });
+    post({ type: 'command', name: button.dataset.host, format: button.dataset.format });
   }
 });
 
@@ -218,7 +274,23 @@ document.getElementById('editor')?.addEventListener('click', (event) => {
   const link = (event.target as HTMLElement).closest('a');
   if (link && (event.ctrlKey || event.metaKey)) {
     event.preventDefault();
-    vscode.postMessage({ type: 'openLink', href: link.getAttribute('href') ?? '' });
+    post({ type: 'openLink', href: link.getAttribute('href') ?? '' });
+  }
+});
+
+// The list of keyboard shortcuts, opened with the "?" button.
+const shortcutsButton = document.getElementById('shortcuts-button') as HTMLButtonElement;
+const shortcutsBox = document.getElementById('shortcuts') as HTMLElement;
+const showShortcuts = (open: boolean) => {
+  shortcutsBox.hidden = !open;
+  shortcutsButton.setAttribute('aria-expanded', String(open));
+  shortcutsButton.classList.toggle('active', open);
+};
+shortcutsButton.addEventListener('click', () => showShortcuts(shortcutsBox.hidden === true));
+document.addEventListener('keydown', (event) => event.key === 'Escape' && showShortcuts(false));
+document.addEventListener('mousedown', (event) => {
+  if (!shortcutsBox.hidden && !shortcutsBox.contains(event.target as Node) && event.target !== shortcutsButton) {
+    showShortcuts(false);
   }
 });
 
@@ -228,18 +300,31 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
     case 'update':
       if (editor) {
         update(message.text);
+      } else if (creating) {
+        // The editor is still being made; the newest text is applied when it is ready.
+        waiting = message.text;
       } else {
         lastText = message.text;
-        void create(message.text);
+        creating = true;
+        void create(message.text).finally(() => {
+          creating = false;
+          if (waiting !== undefined) {
+            const text = waiting;
+            waiting = undefined;
+            update(text);
+          }
+        });
       }
       break;
     case 'style':
       (document.getElementById('doc-css') as HTMLStyleElement).textContent = message.css;
+      setFeatures(message.features);
       break;
-    case 'link':
-      if (message.href) {
-        run(toggleLinkCommand.key, { href: message.href });
-      }
+    case 'math':
+      receiveMath(message.items);
+      break;
+    case 'answer':
+      receiveAnswer(message.id, message.value);
       break;
     case 'image':
       run(insertImageCommand.key, { src: message.src, alt: message.alt });
@@ -247,4 +332,4 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
   }
 });
 
-vscode.postMessage({ type: 'ready' });
+post({ type: 'ready' });

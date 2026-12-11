@@ -2,6 +2,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Token } from 'markdown-it';
+import { decodeUrlPath } from '../export/paths';
 import { walkTokens } from '../markdown/tokens';
 import { readImageInfo, type RasterType } from './imageSize';
 
@@ -11,12 +12,23 @@ export interface DocxImage {
   /** Size in pixels. */
   width: number;
   height: number;
+  /** The original SVG, put in the file next to the picture so Word can show it sharp. */
+  svg?: Uint8Array;
+}
+
+/** Images Word cannot read directly; a browser can turn them into pictures. */
+export interface ConvertibleImage {
+  src: string;
+  data: Uint8Array;
+  mime: 'image/svg+xml' | 'image/webp';
 }
 
 export type ImageProblem = 'notFound' | 'unsupported' | 'remoteBlocked' | 'remoteFailed';
 
 export interface LoadedImages {
   images: Map<string, DocxImage>;
+  /** SVG and WebP images, to be converted with a browser when one is available. */
+  convertible: ConvertibleImage[];
   problems: Array<{ src: string; problem: ImageProblem }>;
 }
 
@@ -44,7 +56,7 @@ export function collectImageSources(tokens: Token[]): string[] {
  * resources are blocked. Images Word cannot show are reported, not included.
  */
 export async function loadImages(sources: string[], options: ImageLoadOptions): Promise<LoadedImages> {
-  const result: LoadedImages = { images: new Map(), problems: [] };
+  const result: LoadedImages = { images: new Map(), convertible: [], problems: [] };
 
   await Promise.all(
     sources.map(async (src) => {
@@ -54,6 +66,11 @@ export async function loadImages(sources: string[], options: ImageLoadOptions): 
         return;
       }
       const info = readImageInfo(loaded.data);
+      const mime = info ? undefined : convertibleType(loaded.data);
+      if (mime) {
+        result.convertible.push({ src, data: loaded.data, mime });
+        return;
+      }
       if (!info || info.width === 0 || info.height === 0) {
         result.problems.push({ src, problem: 'unsupported' });
         return;
@@ -62,6 +79,21 @@ export async function loadImages(sources: string[], options: ImageLoadOptions): 
     }),
   );
   return result;
+}
+
+/** Recognizes SVG (text that starts with an <svg> or XML header) and WebP files. */
+export function convertibleType(data: Uint8Array): ConvertibleImage['mime'] | undefined {
+  if (data.byteLength >= 12) {
+    const head = String.fromCharCode(...data.subarray(0, 12));
+    if (head.startsWith('RIFF') && head.endsWith('WEBP')) {
+      return 'image/webp';
+    }
+  }
+  const start = new TextDecoder('utf-8').decode(data.subarray(0, 1024));
+  if (/^\s*(<\?xml[\s\S]*?\?>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE svg[^>]*>\s*)?<svg[\s>]/i.test(start)) {
+    return 'image/svg+xml';
+  }
+  return undefined;
 }
 
 async function loadOne(src: string, options: ImageLoadOptions): Promise<{ data: Uint8Array } | { problem: ImageProblem }> {
@@ -109,12 +141,5 @@ function localPath(src: string, sourceDir: string): string | undefined {
   if (/^[a-z][a-z0-9+.-]*:/i.test(src) && !/^[a-z]:[\\/]/i.test(src)) {
     return undefined;
   }
-  const withoutSuffix = src.replace(/[?#].*$/, '');
-  let decoded = withoutSuffix;
-  try {
-    decoded = decodeURI(withoutSuffix);
-  } catch {
-    // Not valid percent-encoding; use the text as written.
-  }
-  return path.resolve(sourceDir, decoded);
+  return path.resolve(sourceDir, decodeUrlPath(src.replace(/[?#].*$/, '')));
 }

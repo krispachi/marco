@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import { decodeUrlPath } from './export/paths';
 
 /** View type of the visual Markdown editor. */
 export const VISUAL_EDITOR_VIEW_TYPE = 'marco.editor';
@@ -30,12 +31,6 @@ export async function openLink(documentUri: vscode.Uri | undefined, href: string
   if (!file) {
     return;
   }
-  let decoded = file;
-  try {
-    decoded = decodeURI(file);
-  } catch {
-    // Use the text as written.
-  }
-  const target = vscode.Uri.file(path.resolve(path.dirname(documentUri.fsPath), decoded));
+  const target = vscode.Uri.file(path.resolve(path.dirname(documentUri.fsPath), decodeUrlPath(file)));
   await vscode.commands.executeCommand('vscode.open', fragment ? target.with({ fragment }) : target);
 }

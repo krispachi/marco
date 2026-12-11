@@ -1,6 +1,7 @@
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { ExportFormat } from '../types';
 
 export const FORMAT_EXTENSIONS: Record<ExportFormat, string> = {
@@ -10,6 +11,39 @@ export const FORMAT_EXTENSIONS: Record<ExportFormat, string> = {
   png: '.png',
   jpeg: '.jpg',
 };
+
+/**
+ * Writes a relative path ("a/b c#1.png") as a URL path for Markdown ("a/b%20c%231.png").
+ * Each part is fully encoded, so "#" and "?" stay part of the name, and so are
+ * parentheses, which would end a Markdown link.
+ */
+export function encodeUrlPath(relative: string): string {
+  return relative
+    .split('/')
+    .map((part) => encodeURIComponent(part).replace(/[()]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`))
+    .join('/');
+}
+
+/** Reads a URL path back as a file path; text that is not valid percent-encoding stays as written. */
+export function decodeUrlPath(urlPath: string): string {
+  try {
+    return decodeURIComponent(urlPath);
+  } catch {
+    return urlPath;
+  }
+}
+
+/**
+ * A link from a folder to a file: relative when possible, a file: URL when the file
+ * is on another drive (Windows), where no relative path exists.
+ */
+export function linkToFile(fromDir: string, file: string): string {
+  const relative = path.relative(fromDir, file);
+  if (path.isAbsolute(relative)) {
+    return pathToFileURL(file).href;
+  }
+  return encodeUrlPath(relative.split(path.sep).join('/'));
+}
 
 /**
  * Works out where an exported file goes. The output directory setting can be:
@@ -59,17 +93,18 @@ const IMAGE_TYPES: Record<string, string> = {
  * without the image files next to it. Remote and unknown files return undefined.
  */
 export async function embeddableImage(src: string, sourceDir: string): Promise<string | undefined> {
-  if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(src) && !/^[a-z]:[\\/]/i.test(src)) {
+  let file: string;
+  if (/^file:/i.test(src)) {
+    try {
+      file = fileURLToPath(src.replace(/[?#].*$/, ''));
+    } catch {
+      return undefined;
+    }
+  } else if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(src) && !/^[a-z]:[\\/]/i.test(src)) {
     return undefined;
+  } else {
+    file = path.resolve(sourceDir, decodeUrlPath(src.replace(/[?#].*$/, '')));
   }
-  const filePart = src.replace(/[?#].*$/, '');
-  let decoded = filePart;
-  try {
-    decoded = decodeURI(filePart);
-  } catch {
-    // Not valid percent-encoding; use the text as written.
-  }
-  const file = path.resolve(sourceDir, decoded);
   const type = IMAGE_TYPES[path.extname(file).toLowerCase()];
   if (!type) {
     return undefined;
@@ -99,12 +134,5 @@ export function relocateRelativeUrl(src: string, sourceDir: string, outputDir: s
   const filePart = splitAt === -1 ? src : src.slice(0, splitAt);
   const suffix = splitAt === -1 ? '' : src.slice(splitAt);
 
-  let decoded = filePart;
-  try {
-    decoded = decodeURI(filePart);
-  } catch {
-    // Not valid percent-encoding; use the text as written.
-  }
-  const relative = path.relative(outputDir, path.resolve(sourceDir, decoded)).split(path.sep).join('/');
-  return encodeURI(relative) + suffix;
+  return linkToFile(outputDir, path.resolve(sourceDir, decodeUrlPath(filePart))) + suffix;
 }

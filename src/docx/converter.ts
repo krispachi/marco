@@ -894,12 +894,12 @@ class DocxBuilder {
   private imageRun(image: DocxImage, alt: string, context: BlockContext): ImageRun {
     const maxWidth = Math.floor(this.availableWidth(context) / TWIPS_PER_PIXEL);
     const scale = Math.min(1, maxWidth / image.width);
-    return new ImageRun({
-      type: image.type,
-      data: image.data,
-      transformation: { width: Math.max(1, Math.round(image.width * scale)), height: Math.max(1, Math.round(image.height * scale)) },
-      altText: { name: alt || 'image', description: alt, title: alt },
-    });
+    const transformation = { width: Math.max(1, Math.round(image.width * scale)), height: Math.max(1, Math.round(image.height * scale)) };
+    const altText = { name: alt || 'image', description: alt, title: alt };
+    if (image.svg) {
+      return new ImageRun({ type: 'svg', data: image.svg, fallback: { type: image.type, data: image.data }, transformation, altText });
+    }
+    return new ImageRun({ type: image.type, data: image.data, transformation, altText });
   }
 
   // ---------------------------------------------------------------- document parts

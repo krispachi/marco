@@ -23,7 +23,7 @@ export function defaultDocumentOptions(): DocumentOptions {
       landscape: false,
       margin: { top: '2.54cm', right: '2.54cm', bottom: '2.54cm', left: '2.54cm' },
       printBackground: true,
-      displayHeaderFooter: true,
+      displayHeaderFooter: false,
       headerTemplate: '',
       footerTemplate: '',
     },

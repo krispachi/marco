@@ -165,3 +165,28 @@ test('cleans up converted equations for Word', () => {
     '<m:oMath><m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e><m:m><m:mr/></m:m></m:e></m:d></m:oMath>',
   );
 });
+
+test('recognizes SVG and WebP images and keeps an SVG next to its picture', async () => {
+  const svg = Buffer.from('<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1"></svg>');
+  const webp = Buffer.from('RIFF\u0000\u0000\u0000\u0000WEBPVP8 ', 'latin1');
+  const loaded = await loadImages([`data:image/svg+xml;base64,${svg.toString('base64')}`, `data:image/webp;base64,${webp.toString('base64')}`], {
+    sourceDir: process.cwd(),
+    allowRemote: false,
+    timeoutMs: 1000,
+  });
+  assert.deepEqual(
+    loaded.convertible.map((image) => image.mime),
+    ['image/svg+xml', 'image/webp'],
+  );
+  assert.equal(loaded.problems.length, 0);
+
+  // The exporter draws the picture with a browser; here a PNG stands in for it.
+  const options = defaultDocumentOptions();
+  const { tokens } = parseMarkdown('![logo](logo.svg)', options.markdown);
+  const { highlighter } = await prepareHighlighter(options.style.codeTheme, collectLanguages(tokens));
+  const images = new Map([['logo.svg', { data: new Uint8Array(PNG), type: 'png' as const, width: 2, height: 1, svg: new Uint8Array(svg) }]]);
+  const result = await convertToDocx({ tokens, title: 'Test', options, highlighter, images, diagrams: [] });
+  const names = Object.keys(unzipSync(result.data));
+  assert.ok(names.some((name) => name.startsWith('word/media/') && name.endsWith('.svg')));
+  assert.ok(names.some((name) => name.startsWith('word/media/') && name.endsWith('.png')));
+});

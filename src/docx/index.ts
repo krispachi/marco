@@ -7,7 +7,7 @@ import { buildDocx, type DocxInput, type DocxResult } from './converter';
 import { createMathConverter } from './math';
 
 export { collectImageSources, loadImages } from './images';
-export type { DocxImage, ImageProblem, LoadedImages } from './images';
+export type { ConvertibleImage, DocxImage, ImageProblem, LoadedImages } from './images';
 export type { DocxNotice, DocxResult } from './converter';
 
 export async function convertToDocx(input: Omit<DocxInput, 'math'>): Promise<DocxResult> {

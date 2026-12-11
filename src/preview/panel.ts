@@ -50,7 +50,8 @@ type WebviewMessage =
   | { type: 'export'; format: ExportFormat }
   | { type: 'openSettings' }
   | { type: 'openLink'; href: string }
-  | { type: 'reveal'; line: number };
+  | { type: 'reveal'; line: number }
+  | { type: 'scrolled'; line: number };
 
 /**
  * A live preview that looks like the exported document: same themes, settings and
@@ -70,6 +71,8 @@ export class PreviewManager implements vscode.Disposable {
   private renderVersion = 0;
   private codeThemes: CodeThemeInfo[] | undefined;
   private lastScrollLine = -1;
+  /** Editor scrolling caused by the preview is not sent back to it until then. */
+  private ignoreEditorScrollUntil = 0;
   private readonly disposables: vscode.Disposable[] = [];
 
   constructor(
@@ -103,9 +106,13 @@ export class PreviewManager implements vscode.Disposable {
           return;
         }
         const line = event.visibleRanges[0]?.start.line ?? 0;
+        if (Date.now() < this.ignoreEditorScrollUntil) {
+          this.lastScrollLine = line;
+          return;
+        }
         if (line !== this.lastScrollLine) {
           this.lastScrollLine = line;
-          void this.panel.webview.postMessage({ type: 'scroll', line });
+          this.panel.webview.postMessage({ type: 'scroll', line }).then(undefined, () => undefined);
         }
       }),
     );
@@ -140,7 +147,9 @@ export class PreviewManager implements vscode.Disposable {
     );
     this.panel.iconPath = vscode.Uri.joinPath(this.extensionUri, 'media', 'icon.png');
     this.panel.webview.html = this.shellHtml(this.panel.webview);
-    this.panel.webview.onDidReceiveMessage((message: WebviewMessage) => this.onMessage(message));
+    this.panel.webview.onDidReceiveMessage((message: WebviewMessage) =>
+      this.onMessage(message).catch((error) => vscode.window.showErrorMessage(error instanceof Error ? error.message : String(error))),
+    );
     this.panel.onDidDispose(() => {
       this.panel = undefined;
       clearTimeout(this.timer);
@@ -218,13 +227,15 @@ export class PreviewManager implements vscode.Disposable {
           margin: pdf.margin,
         },
         mermaid: rendered.features.mermaid ? { theme: doc.options.markdown.mermaidTheme } : undefined,
+        lineOffset: text.endsWith(doc.body) ? countLines(text.slice(0, text.length - doc.body.length)) : 0,
         warnings: [...warnings, ...rendered.warnings],
         toolbar: this.toolbarState(doc.options, doc.frontMatterKeys),
         line: this.lastScrollLine,
       });
     } catch (error) {
-      if (version === this.renderVersion) {
-        await panel.webview.postMessage({ type: 'error', message: error instanceof Error ? error.message : String(error) });
+      // The panel may have been closed while rendering; then there is nobody to tell.
+      if (version === this.renderVersion && panel === this.panel) {
+        await panel.webview.postMessage({ type: 'error', message: error instanceof Error ? error.message : String(error) }).then(undefined, () => undefined);
       }
     }
   }
@@ -282,6 +293,9 @@ export class PreviewManager implements vscode.Disposable {
       case 'reveal':
         await this.revealLine(message.line);
         break;
+      case 'scrolled':
+        this.followPreview(message.line);
+        break;
     }
   }
 
@@ -305,6 +319,18 @@ export class PreviewManager implements vscode.Disposable {
         ? vscode.l10n.t('Saved {0} style setting(s) to the workspace settings.', keys.length)
         : vscode.l10n.t('Saved {0} style setting(s) to your user settings.', keys.length),
     );
+  }
+
+  /** Scrolling the preview scrolls a visible text editor of the document to match. */
+  private followPreview(line: number): void {
+    const uri = this.documentUri?.toString();
+    const editor = vscode.window.visibleTextEditors.find((candidate) => candidate.document.uri.toString() === uri);
+    if (!editor) {
+      return;
+    }
+    const target = Math.max(0, Math.min(line, editor.document.lineCount - 1));
+    this.ignoreEditorScrollUntil = Date.now() + 300;
+    editor.revealRange(new vscode.Range(target, 0, target, 0), vscode.TextEditorRevealType.AtTop);
   }
 
   /** Double-clicking the preview moves the editor to the matching source line. */
@@ -425,6 +451,10 @@ export class PreviewManager implements vscode.Disposable {
 </body>
 </html>`;
   }
+}
+
+function countLines(text: string): number {
+  return text.split('\n').length - 1;
 }
 
 function readOption(options: DocumentOptions, key: string): unknown {

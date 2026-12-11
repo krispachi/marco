@@ -15,7 +15,8 @@ import { collectLanguages, parseMarkdown, renderMarkdown } from '../markdown/ren
 import { fenceKind, walkTokens } from '../markdown/tokens';
 import { mermaidElements, protectScript, type Assets } from '../render/assets';
 import { loadStylesheets, prepareDocument, type DraftOverrides, type PreparedDocument } from '../render/prepare';
-import type { BrowserOptions, ConverterSettings, ExportFormat } from '../types';
+import type { ConvertibleImage, DocxImage } from '../docx/images';
+import type { BrowserOptions, ConverterSettings, ExportFormat, StyleOptions } from '../types';
 import { embeddableImage, relocateRelativeUrl, resolveOutputFile } from './paths';
 
 export type ExportTrigger = 'command' | 'save';
@@ -128,8 +129,10 @@ export class Exporter implements vscode.Disposable {
 
     this.running.add(key);
     const fileName = path.basename(source.uri.fsPath);
+    let result: { outputs: string[]; warnings: string[]; settings: ConverterSettings } | undefined;
+    let failure: { error: unknown } | undefined;
     try {
-      await vscode.window.withProgress(
+      result = await vscode.window.withProgress(
         {
           location: trigger === 'save' ? vscode.ProgressLocation.Window : vscode.ProgressLocation.Notification,
           title: vscode.l10n.t('Exporting {0}', fileName),
@@ -138,14 +141,23 @@ export class Exporter implements vscode.Disposable {
           const settings = readSettings(source.uri);
           const warnings: string[] = [];
           const outputs = await this.convert(source, formats, settings, warnings, draft);
-          await this.reportResult(outputs, warnings, settings, trigger);
+          return { outputs, warnings, settings };
         },
       );
     } catch (error) {
-      await this.reportError(error, fileName);
+      failure = { error };
     } finally {
       this.running.delete(key);
     }
+    // Reported after the export is marked as done: the messages wait for a click,
+    // and the progress (and new exports of this file) must not wait with them.
+    // Not awaited either, so the command itself finishes when the file is written.
+    const report = failure
+      ? this.reportError(failure.error, fileName)
+      : result
+        ? this.reportResult(result.outputs, result.warnings, result.settings, trigger)
+        : Promise.resolve();
+    report.catch((error) => this.log(`Could not show the export result: ${errorMessage(error)}`));
   }
 
   private async loadSource(target: vscode.Uri | undefined): Promise<SourceDocument | undefined> {
@@ -294,13 +306,18 @@ export class Exporter implements vscode.Disposable {
     const prepared = await prepareHighlighter(options.style.codeTheme, collectLanguages(tokens));
     warnings.push(...prepared.warnings);
 
-    const { images, problems } = await docx.loadImages(docx.collectImageSources(tokens), {
+    const { images, convertible, problems } = await docx.loadImages(docx.collectImageSources(tokens), {
       sourceDir: doc.sourceDir,
       allowRemote: !settings.browser.blockRemoteResources,
       timeoutMs: Math.min(30, settings.browser.timeout) * 1000,
     });
     for (const { src, problem } of problems) {
       warnings.push(imageProblemMessage(src, problem));
+    }
+    if (convertible.length > 0) {
+      for (const [src, image] of await this.convertImages(convertible, options.style, scope, warnings)) {
+        images.set(src, image);
+      }
     }
 
     const diagrams = options.docx.mermaid === 'image' ? await this.drawDiagrams(doc, tokens, scope, warnings) : [];
@@ -323,6 +340,49 @@ export class Exporter implements vscode.Disposable {
     await fs.mkdir(path.dirname(file), { recursive: true });
     await withFriendlyWriteErrors(file, () => fs.writeFile(file, result.data));
     return file;
+  }
+
+  /**
+   * Word cannot read SVG or WebP files directly, so the browser draws them as PNG
+   * pictures. SVG files are also kept, so newer Word versions show them sharp.
+   */
+  private async convertImages(convertible: ConvertibleImage[], style: StyleOptions, scope: ExportScope, warnings: string[]): Promise<Map<string, DocxImage>> {
+    const result = new Map<string, DocxImage>();
+    try {
+      const page = buildHtmlDocument({
+        title: 'images',
+        bodyHtml: convertible
+          .map((image) => `<p><img class="marco-convert" alt="" src="data:${image.mime};base64,${Buffer.from(image.data).toString('base64')}"></p>`)
+          .join('\n'),
+        stylesheets: ['img.marco-convert { display: block; max-width: 1600px; height: auto; }'],
+        style,
+        bodyEnd: [],
+      });
+      const session = await scope.browserSession();
+      const pictures = await session.captureElements(await scope.writeTemp('images.html', page), 'img.marco-convert', 1700);
+      convertible.forEach((image, index) => {
+        const picture = pictures[index];
+        if (picture) {
+          result.set(image.src, {
+            data: picture.data,
+            type: 'png',
+            width: picture.width,
+            height: picture.height,
+            svg: image.mime === 'image/svg+xml' ? image.data : undefined,
+          });
+        } else {
+          warnings.push(vscode.l10n.t('This image could not be drawn and was left out of the DOCX file: {0}', image.src));
+        }
+      });
+    } catch (error) {
+      const sources = convertible.map((image) => image.src).join(', ');
+      warnings.push(
+        error instanceof BrowserNotAvailableError
+          ? vscode.l10n.t('SVG and WebP images need a browser to be put into a DOCX file. None was found, so they were left out: {0}', sources)
+          : vscode.l10n.t('These images could not be converted ({0}) and were left out of the DOCX file: {1}', errorMessage(error), sources),
+      );
+    }
+    return result;
   }
 
   /** Draws each Mermaid diagram with the browser and returns the pictures in document order. */

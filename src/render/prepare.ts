@@ -1,4 +1,5 @@
 import * as fs from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { extractFrontMatter } from '../markdown/frontMatter';
@@ -44,7 +45,12 @@ export function prepareDocument(text: string, uri: vscode.Uri, settings: Convert
     );
   }
 
+  const sourceDir = path.dirname(sourceFile);
+  const workspaceFolder = vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath;
   let options = fromFrontMatter.options;
+  if (fromFrontMatter.applied.includes('style.stylesheets')) {
+    options = limitStylesheets(options, settings, sourceDir, workspaceFolder, warnings);
+  }
   if (draft && Object.keys(draft).length > 0) {
     options = applyOverrides(options, nestDraft(draft)).options;
   }
@@ -59,11 +65,54 @@ export function prepareDocument(text: string, uri: vscode.Uri, settings: Convert
     title,
     body: frontMatter.body,
     sourceFile,
-    sourceDir: path.dirname(sourceFile),
-    workspaceFolder: vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath,
+    sourceDir,
+    workspaceFolder,
     frontMatterKeys: fromFrontMatter.applied,
     warnings,
   };
+}
+
+/**
+ * Stylesheets named in front matter come with the file, so they may only be read in
+ * a trusted workspace and from the document's folder or workspace. Otherwise a
+ * downloaded document could pull any file of the computer into an exported HTML.
+ */
+function limitStylesheets(
+  options: DocumentOptions,
+  settings: ConverterSettings,
+  sourceDir: string,
+  workspaceFolder: string | undefined,
+  warnings: string[],
+): DocumentOptions {
+  if (!vscode.workspace.isTrusted) {
+    warnings.push(vscode.l10n.t('Stylesheets in front matter are ignored in an untrusted workspace.'));
+    return { ...options, style: { ...options.style, stylesheets: settings.style.stylesheets } };
+  }
+  const roots = [sourceDir, ...(workspaceFolder ? [workspaceFolder] : [])];
+  const inside = (file: string) =>
+    roots.some((root) => {
+      const relative = path.relative(root, file);
+      return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
+    });
+  const allowed: string[] = [];
+  for (const entry of options.style.stylesheets) {
+    const expanded = entry.trim().replace(/\$\{workspaceFolder\}/g, workspaceFolder ?? sourceDir);
+    if (!expanded) {
+      continue;
+    }
+    // The same places loadStylesheets looks, minus those outside; the first one that exists wins.
+    const candidates = (
+      path.isAbsolute(expanded)
+        ? [expanded]
+        : [path.resolve(sourceDir, expanded), ...(workspaceFolder ? [path.resolve(workspaceFolder, expanded)] : [])]
+    ).filter(inside);
+    if (candidates.length === 0) {
+      warnings.push(vscode.l10n.t('Stylesheet outside the document folder and workspace ignored: {0}', entry));
+      continue;
+    }
+    allowed.push(candidates.find((candidate) => existsSync(candidate)) ?? candidates[0]);
+  }
+  return { ...options, style: { ...options.style, stylesheets: allowed } };
 }
 
 /**

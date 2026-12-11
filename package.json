@@ -31,9 +31,12 @@
     "convert",
     "preview",
     "math",
-    "mermaid"
+    "mermaid",
+    "wysiwyg",
+    "editor"
   ],
   "main": "./dist/extension.js",
+  "l10n": "./l10n",
   "activationEvents": [
     "onLanguage:markdown"
   ],
@@ -308,6 +311,12 @@
             "default": true,
             "markdownDescription": "%config.editorButton%",
             "order": 8
+          },
+          "marco.editor.imageFolder": {
+            "type": "string",
+            "default": "images",
+            "markdownDescription": "%config.editor.imageFolder%",
+            "order": 9
           }
         }
       },
@@ -469,7 +478,7 @@
           },
           "marco.pdf.displayHeaderFooter": {
             "type": "boolean",
-            "default": true,
+            "default": false,
             "markdownDescription": "%config.pdf.displayHeaderFooter%",
             "order": 5
           },
@@ -631,13 +640,13 @@
           },
           "marco.docx.header": {
             "type": "string",
-            "default": "{title}",
+            "default": "",
             "markdownDescription": "%config.docx.header%",
             "order": 3
           },
           "marco.docx.footer": {
             "type": "string",
-            "default": "{page} / {pages}",
+            "default": "",
             "markdownDescription": "%config.docx.footer%",
             "order": 4
           }

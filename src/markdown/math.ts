@@ -105,12 +105,14 @@ function mathBlock(state: StateBlock, startLine: number, endLine: number, silent
   let nextLine = startLine;
   const rest = state.src.slice(pos, max).trimEnd();
 
-  if (rest.endsWith(close)) {
+  const firstClose = rest.indexOf(close);
+  if (firstClose !== -1 && firstClose < rest.length - close.length) {
+    // Text after a closing delimiter: inline math or escaped brackets in a paragraph,
+    // such as "$$a$$ and $$b$$" or "\[2\] Doe, \[online\]".
+    return false;
+  } else if (firstClose !== -1) {
     // "$$ x $$" on one line.
     content = rest.slice(0, rest.length - close.length);
-  } else if (rest.includes(close)) {
-    // Text after the closing delimiter: this is inline math inside a paragraph.
-    return false;
   } else {
     const lines = [rest];
     let found = false;

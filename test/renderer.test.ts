@@ -114,3 +114,9 @@ test('keeps custom CSS from closing its style element', () => {
   const html = buildHtmlDocument({ title: 'T', bodyHtml: '', stylesheets: [], style });
   assert.doesNotMatch(html, /<\/style><script>/);
 });
+
+test('escaped brackets in a paragraph stay text, display math still works', async () => {
+  const { html } = await renderMarkdown('\\[2\\] Doe 2021 \\[online\\]\n\n$$a$$ and $$b$$\n\n\\[ x^2 \\]\n', { markdown, codeTheme: 'github-light' });
+  assert.match(html, /<p>\[2\] Doe 2021 \[online\]<\/p>/);
+  assert.match(html, /x\^2<\/annotation>/);
+});

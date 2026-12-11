@@ -22,6 +22,8 @@
   const codeThemes = $('#code-themes');
 
   let page = { width: '210mm', height: '297mm', margin: {} };
+  // Lines taken by the front matter, which is not part of the rendered body.
+  let lineOffset = 0;
   let firstUpdate = true;
   let mermaidLoading;
   let diagramCounter = 0;
@@ -48,6 +50,7 @@
     docCss.textContent = message.css;
     base.href = message.baseHref;
     page = message.page;
+    lineOffset = message.lineOffset || 0;
     applyPage();
     content.innerHTML = message.html;
     showMessage(message.warnings, false);
@@ -103,12 +106,20 @@
 
   // ---------------------------------------------------------------- scrolling with the editor
 
+  function lineOf(element) {
+    return Number(element.dataset.line) + lineOffset;
+  }
+
+  // Scrolling caused by the editor must not be sent back to the editor.
+  let ignoreScrollUntil = 0;
+
   function scrollToLine(line) {
+    ignoreScrollUntil = Date.now() + 250;
     const blocks = content.querySelectorAll('[data-line]');
     let before;
     let after;
     for (const block of blocks) {
-      const blockLine = Number(block.dataset.line);
+      const blockLine = lineOf(block);
       if (blockLine <= line) {
         before = { element: block, line: blockLine };
       } else {
@@ -128,10 +139,46 @@
     viewport.scrollTop = Math.max(0, y - 12);
   }
 
+  // The source line at the top of the preview, between two marked blocks.
+  function topLine() {
+    const viewportTop = viewport.getBoundingClientRect().top;
+    let before;
+    for (const block of content.querySelectorAll('[data-line]')) {
+      const box = block.getBoundingClientRect();
+      if (box.top - viewportTop > 1) {
+        if (!before) {
+          return lineOf(block);
+        }
+        const beforeLine = lineOf(before.element);
+        const span = box.top - before.top;
+        const fraction = span > 0 ? (viewportTop - before.top) / span : 0;
+        return Math.floor(beforeLine + Math.max(0, Math.min(1, fraction)) * (lineOf(block) - beforeLine));
+      }
+      before = { element: block, top: box.top };
+    }
+    return before ? lineOf(before.element) : 0;
+  }
+
+  let scrollTimer;
+  let lastSentLine = -1;
+  viewport.addEventListener('scroll', () => {
+    if (Date.now() < ignoreScrollUntil) {
+      return;
+    }
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(() => {
+      const line = topLine();
+      if (line !== lastSentLine) {
+        lastSentLine = line;
+        vscode.postMessage({ type: 'scrolled', line });
+      }
+    }, 60);
+  });
+
   content.addEventListener('dblclick', (event) => {
     const block = event.target.closest('[data-line]');
     if (block) {
-      vscode.postMessage({ type: 'reveal', line: Number(block.dataset.line) });
+      vscode.postMessage({ type: 'reveal', line: lineOf(block) });
     }
   });
 

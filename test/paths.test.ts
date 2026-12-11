@@ -3,7 +3,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
 import { candidatePaths, guessKind } from '../src/browser/detect';
-import { relocateRelativeUrl, resolveOutputFile } from '../src/export/paths';
+import { decodeUrlPath, encodeUrlPath, linkToFile, relocateRelativeUrl, resolveOutputFile } from '../src/export/paths';
 
 const docsDir = path.resolve('project', 'docs');
 const source = path.join(docsDir, 'guide.md');
@@ -47,4 +47,15 @@ test('guesses the browser family from the executable name', () => {
   assert.equal(guessKind('C:\\Apps\\firefox.exe'), 'firefox');
   assert.equal(guessKind('/usr/bin/brave-browser'), 'brave');
   assert.equal(guessKind('/opt/custom/chrome'), 'chrome');
+});
+
+test('file names with # ? and parentheses survive as Markdown links', () => {
+  assert.equal(encodeUrlPath('images/a#1 (b)?.png'), 'images/a%231%20%28b%29%3F.png');
+  assert.equal(decodeUrlPath('images/a%231%20%28b%29%3F.png'), 'images/a#1 (b)?.png');
+  assert.equal(decodeUrlPath('100% done.png'), '100% done.png');
+});
+
+test('a file on another drive is linked with a file: URL', { skip: process.platform !== 'win32' }, () => {
+  assert.equal(linkToFile('C:\\docs', 'D:\\pics\\a b.png'), 'file:///D:/pics/a%20b.png');
+  assert.equal(linkToFile('C:\\docs', 'C:\\docs\\img\\a.png'), 'img/a.png');
 });
