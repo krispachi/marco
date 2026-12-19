@@ -68,7 +68,7 @@ Word (DOCX) and HTML export do not need a browser. If one is available, HTML exp
 - GitHub alerts (`> [!NOTE]` and the others) are shown as colored boxes. Click the marker to change the type.
 - In a table, a bar above it adds, removes, moves and duplicates rows and columns, sorts the rows by a column, aligns the column and deletes the table. Markdown tables cannot hold merged cells or column widths, so those are not offered.
 - Code blocks have a field for their language and are colored with the document's code theme.
-- A block of HTML on its own, such as `<p align="center"><img src="logo.svg" width="96"></p>`, is drawn as in the exports. Click it to edit its source below it. Scripts, frames and forms are not drawn. A loose tag inside a line, such as `<b>` around a word, stays visible as source.
+- A block of HTML on its own, such as `<p align="center"><img src="logo.png" width="96"></p>`, is drawn as in the exports. Click it to edit its source below it. Scripts, frames and forms are not drawn. A loose tag inside a line, such as `<b>` around a word, stays visible as source.
 - Click a link to edit its address, open it or remove it. Ctrl+K (Cmd+K on macOS) links the selected text.
 - The footnote button adds a numbered footnote and moves to its note at the end. Hover a footnote number to read the note; click it to go there.
 - A `[[toc]]` line shows the table of contents it will become, updated as you type. Click an entry to go to the heading.
