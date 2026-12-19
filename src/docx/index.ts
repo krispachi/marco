@@ -8,7 +8,7 @@ import { createMathConverter } from './math';
 
 export { collectImageSources, loadImages } from './images';
 export type { ConvertibleImage, DocxImage, ImageProblem, LoadedImages } from './images';
-export type { DocxNotice, DocxResult } from './converter';
+export type { DocxNotice, DocxResult, EmbeddedFont } from './converter';
 
 export async function convertToDocx(input: Omit<DocxInput, 'math'>): Promise<DocxResult> {
   const { markdown, docx } = input.options;

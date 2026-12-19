@@ -8,6 +8,7 @@ import GithubSlugger from 'github-slugger';
 import type { Token } from 'markdown-it';
 import { languageFromInfo, prepareHighlighter } from './highlighter';
 import { katexOptions, loadKatex } from './katex';
+import { parseImgTag } from './imgTag';
 import { mathPlugin } from './math';
 import { tocPlugin } from './toc';
 import { fenceKind, walkTokens } from './tokens';
@@ -125,6 +126,9 @@ function createMarkdownIt(markdown: MarkdownOptions, sourceLines: boolean): Mark
   if (markdown.math) {
     md.use(mathPlugin);
   }
+  md.core.ruler.push('html_images', (state) => {
+    state.tokens = htmlImagesAsImages(state.tokens, (type, tag, nesting) => new state.Token(type, tag, nesting), (src) => md.validateLink(src));
+  });
   if (sourceLines) {
     md.core.ruler.push('source_lines', (state) => {
       for (const token of state.tokens) {
@@ -135,6 +139,60 @@ function createMarkdownIt(markdown: MarkdownOptions, sourceLines: boolean): Mark
     });
   }
   return md;
+}
+
+type MakeToken = (type: string, tag: string, nesting: 1 | 0 | -1) => Token;
+
+/**
+ * Simple <img> tags (a resized image, see imgTag.ts) become normal image tokens, so
+ * every format treats them like Markdown images: embedded in HTML, moved with the
+ * output folder, and placed in Word with their size.
+ */
+function htmlImagesAsImages(tokens: Token[], make: MakeToken, validate: (src: string) => boolean): Token[] {
+  const imageToken = (html: string): Token | undefined => {
+    const tag = parseImgTag(html);
+    if (!tag || !validate(tag.src)) {
+      return undefined;
+    }
+    const token = make('image', 'img', 0);
+    token.attrs = [['src', tag.src], ['alt', '']];
+    for (const name of ['title', 'width', 'height'] as const) {
+      if (tag[name]) {
+        token.attrSet(name, tag[name]);
+      }
+    }
+    token.content = tag.alt;
+    const text = make('text', '', 0);
+    text.content = tag.alt;
+    token.children = tag.alt ? [text] : [];
+    return token;
+  };
+
+  const result: Token[] = [];
+  for (const token of tokens) {
+    if (token.type === 'inline' && token.children) {
+      token.children = token.children.map((child) => (child.type === 'html_inline' ? imageToken(child.content) ?? child : child));
+      result.push(token);
+      continue;
+    }
+    const image = token.type === 'html_block' ? imageToken(token.content) : undefined;
+    if (!image) {
+      result.push(token);
+      continue;
+    }
+    // An image tag on its own line is an HTML block; it becomes a paragraph with the image.
+    const open = make('paragraph_open', 'p', 1);
+    open.map = token.map;
+    open.block = true;
+    const inline = make('inline', '', 0);
+    inline.map = token.map;
+    inline.content = token.content.trim();
+    inline.children = [image];
+    const close = make('paragraph_close', 'p', -1);
+    close.block = true;
+    result.push(open, inline, close);
+  }
+  return result;
 }
 
 function detectFeatures(tokens: Token[], markdown: MarkdownOptions): RenderFeatures {

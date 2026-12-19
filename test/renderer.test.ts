@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildHtmlDocument, styleVariables } from '../src/html/document';
 import { extractFrontMatter } from '../src/markdown/frontMatter';
+import { parseImgTag, sizeInPixels, writeImgTag } from '../src/markdown/imgTag';
+import { prepareHighlighter } from '../src/markdown/highlighter';
 import { renderMarkdown } from '../src/markdown/renderer';
 import { applyOverrides } from '../src/settings/overrides';
 import { defaultDocumentOptions } from './helpers';
@@ -53,6 +55,14 @@ test('highlights code with matching background and text colors', async () => {
   });
   assert.deepEqual(warnings, []);
   assert.match(html, /<pre class="shiki github-dark" style="background-color:#24292e;color:#e1e4e8"/);
+});
+
+test('gives code blocks of white themes the page theme gray instead', async () => {
+  const { html } = await renderMarkdown('```js\nconst a = 1;\n```\n\n```\nplain\n```', { markdown, codeTheme: 'github-light' });
+  assert.equal((html.match(/<pre class="shiki github-light" style="background-color:var\(--doc-subtle-background, #f6f8fa\);color:#24292e"/g) ?? []).length, 2);
+  const { highlighter } = await prepareHighlighter('github-light', ['js']);
+  assert.equal(highlighter.tokenize('const a = 1;', 'js').background, '');
+  assert.equal((await prepareHighlighter('github-dark', ['js'])).highlighter.tokenize('x', 'js').background.toLowerCase(), '#24292e');
 });
 
 test('falls back to the default theme and plain text for unknown names', async () => {
@@ -119,4 +129,30 @@ test('escaped brackets in a paragraph stay text, display math still works', asyn
   const { html } = await renderMarkdown('\\[2\\] Doe 2021 \\[online\\]\n\n$$a$$ and $$b$$\n\n\\[ x^2 \\]\n', { markdown, codeTheme: 'github-light' });
   assert.match(html, /<p>\[2\] Doe 2021 \[online\]<\/p>/);
   assert.match(html, /x\^2<\/annotation>/);
+});
+
+test('reads simple <img> tags as images, with their size', async () => {
+  const source = ['<img src="pic one.png" alt="A &amp; B" width="120">', '', 'Text <img src=\'b.png\' alt="B" width="50%"> more.', '', '<img src="c.png" style="border: 1px">'].join('\n');
+  const { html } = await renderMarkdown(source, {
+    markdown,
+    codeTheme: 'github-light',
+    resolveImage: (src) => `resolved/${src}`,
+  });
+  assert.match(html, /<p><img src="resolved\/pic one.png" alt="A &amp; B" width="120"><\/p>/);
+  assert.match(html, /Text <img src="resolved\/b.png" alt="B" width="50%"> more\./);
+  // Tags with other attributes stay HTML, untouched.
+  assert.match(html, /<img src="c.png" style="border: 1px">/);
+});
+
+test('parses and writes image tags', () => {
+  assert.deepEqual(parseImgTag('<img src="a.png" alt="x" width="320" />'), { src: 'a.png', alt: 'x', title: '', width: '320', height: '' });
+  assert.equal(parseImgTag('<img src="a.png" width="wide">')?.width, '');
+  assert.equal(parseImgTag('<img alt="no source">'), undefined);
+  assert.equal(parseImgTag('<img src="a.png" onerror="x()">'), undefined);
+  assert.equal(parseImgTag('<img src="a.png"> and text'), undefined);
+  assert.equal(writeImgTag({ src: 'a "b".png', alt: 'x<y', width: '80' }), '<img src="a &quot;b&quot;.png" alt="x&lt;y" width="80">');
+  assert.deepEqual(parseImgTag(writeImgTag({ src: 'a & b.png', alt: 'Ä', title: 't', width: '10' })), { src: 'a & b.png', alt: 'Ä', title: 't', width: '10', height: '' });
+  assert.equal(sizeInPixels('50%', 600), 300);
+  assert.equal(sizeInPixels('120px', 600), 120);
+  assert.equal(sizeInPixels('', 600), undefined);
 });

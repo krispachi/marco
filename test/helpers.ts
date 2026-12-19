@@ -17,9 +17,12 @@ export function defaultDocumentOptions(): DocumentOptions {
       codeTheme: 'github-light',
       customCss: '',
       stylesheets: [],
+      fontFiles: [],
     },
     pdf: {
       format: 'A4',
+      width: '210mm',
+      height: '297mm',
       landscape: false,
       margin: { top: '2.54cm', right: '2.54cm', bottom: '2.54cm', left: '2.54cm' },
       printBackground: true,

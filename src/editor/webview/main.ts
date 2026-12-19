@@ -42,20 +42,23 @@ import {
 } from '../source';
 import { alerts } from './alerts';
 import { codeBlockView } from './code';
+import { find } from './find';
 import { footnotes, insertFootnote } from './footnotes';
 import { highlight } from './highlight';
 import { post, receiveAnswer, receiveMath, setFeatures, type features } from './host';
 import { imageDrop } from './images';
+import { imageResize } from './imageResize';
 import { editLink, links } from './links';
 import { insertInlineMath, math } from './math';
 import { selectionToolbar } from './selection';
 import { slashMenu } from './slash';
 import { tableTools } from './tables';
 import { tocOutline } from './toc';
+import { setupZoom } from './zoom';
 
 type HostMessage =
   | { type: 'update'; text: string }
-  | { type: 'style'; css: string; features: typeof features }
+  | { type: 'style'; css: string; zoomMode: 'fitWindow' | 'page'; features: typeof features }
   | { type: 'image'; src: string; alt: string }
   | { type: 'math'; items: Array<{ tex: string; display: boolean; html: string }> }
   | { type: 'answer'; id: number; value: unknown };
@@ -108,10 +111,12 @@ async function create(text: string): Promise<void> {
     .use(slashMenu)
     .use(selectionToolbar)
     .use(imageDrop)
+    .use(imageResize)
     .use(links)
     .use(footnotes)
     .use(tocOutline)
     .use(highlight)
+    .use(find)
     .use(listener)
     .use(clipboard)
     .create();
@@ -318,6 +323,7 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
       break;
     case 'style':
       (document.getElementById('doc-css') as HTMLStyleElement).textContent = message.css;
+      document.body.dataset.zoomMode = message.zoomMode;
       setFeatures(message.features);
       break;
     case 'math':
@@ -332,4 +338,5 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
   }
 });
 
+setupZoom();
 post({ type: 'ready' });

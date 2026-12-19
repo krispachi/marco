@@ -2,6 +2,8 @@
 
 interface VsCodeApi {
   postMessage(message: unknown): void;
+  getState(): unknown;
+  setState(state: unknown): void;
 }
 declare function acquireVsCodeApi(): VsCodeApi;
 
@@ -9,6 +11,16 @@ const api = acquireVsCodeApi();
 
 export function post(message: unknown): void {
   api.postMessage(message);
+}
+
+/** State kept by VS Code while the editor tab is hidden or moved, such as the zoom. */
+export function getState(): Record<string, unknown> {
+  const state = api.getState();
+  return state && typeof state === 'object' ? (state as Record<string, unknown>) : {};
+}
+
+export function setState(state: Record<string, unknown>): void {
+  api.setState(state);
 }
 
 const body = document.body;

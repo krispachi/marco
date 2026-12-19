@@ -5,6 +5,7 @@ import { activeMarkdownUri, VISUAL_EDITOR_VIEW_TYPE } from './documents';
 import { VisualEditorProvider } from './editor/provider';
 import { Exporter, formatLabel } from './export/exporter';
 import { PreviewManager } from './preview/panel';
+import { ReviewManager, reviewBeforePdf } from './preview/review';
 import { Assets } from './render/assets';
 import { removeDataCommand } from './settings/cleanup';
 import { exportSettingsCommand, importSettingsCommand } from './settings/transfer';
@@ -15,13 +16,20 @@ const ALL_FORMATS: ExportFormat[] = ['pdf', 'docx', 'html', 'png', 'jpeg'];
 export function activate(context: vscode.ExtensionContext): void {
   const assets = new Assets(context.extensionUri.fsPath);
   const exporter = new Exporter(assets);
-  const preview = new PreviewManager(context.extensionUri, assets, exporter);
-  context.subscriptions.push(exporter, preview, VisualEditorProvider.register(context, assets));
+  const review = new ReviewManager(context.extensionUri, assets, exporter);
+  const preview = new PreviewManager(context.extensionUri, assets, exporter, review);
+  context.subscriptions.push(exporter, review, preview, VisualEditorProvider.register(context, assets));
 
   // Commands from the Explorer receive the clicked file and the whole selection,
   // so several Markdown files can be exported at once.
   const exportCommand = (formats: ExportFormat[]) => async (uri?: vscode.Uri, selection?: vscode.Uri[]) => {
     const targets = selection && selection.length > 1 ? selection : [uri instanceof vscode.Uri ? uri : undefined];
+    // A single PDF export may open the review panel first (setting "pdf.reviewBeforeExport").
+    const single = targets.length === 1 ? targets[0] ?? activeMarkdownUri() : undefined;
+    if (single && formats.length === 1 && formats[0] === 'pdf' && reviewBeforePdf(single)) {
+      await review.open(single);
+      return;
+    }
     for (const target of targets) {
       await exporter.run(target, formats, 'command');
     }
@@ -31,6 +39,14 @@ export function activate(context: vscode.ExtensionContext): void {
     context.subscriptions.push(vscode.commands.registerCommand(id, handler));
 
   register('marco.exportPdf', exportCommand(['pdf']));
+  register('marco.reviewPdf', async (uri?: vscode.Uri) => {
+    const target = uri instanceof vscode.Uri ? uri : activeMarkdownUri();
+    if (!target) {
+      vscode.window.showErrorMessage(vscode.l10n.t('Open a Markdown file to export it.'));
+      return;
+    }
+    await review.open(target);
+  });
   register('marco.exportDocx', exportCommand(['docx']));
   register('marco.exportHtml', exportCommand(['html']));
   register('marco.exportPng', exportCommand(['png']));

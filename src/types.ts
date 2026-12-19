@@ -5,7 +5,7 @@ export type ExportFormat = 'pdf' | 'html' | 'docx' | 'png' | 'jpeg';
 
 export type BrowserKind = 'chrome' | 'edge' | 'brave' | 'chromium' | 'vivaldi' | 'firefox';
 
-export type PaperFormat = 'A3' | 'A4' | 'A5' | 'Letter' | 'Legal' | 'Tabloid';
+export type PaperFormat = 'A3' | 'A4' | 'A5' | 'A6' | 'B4' | 'B5' | 'F4' | 'Letter' | 'Legal' | 'Executive' | 'Tabloid' | 'Custom';
 
 export type ThemeName = 'github' | 'academic' | 'minimal' | 'none';
 
@@ -32,10 +32,15 @@ export interface StyleOptions {
   codeTheme: string;
   customCss: string;
   stylesheets: string[];
+  /** Font files (.ttf, .otf, .woff, .woff2) embedded in the documents. */
+  fontFiles: string[];
 }
 
 export interface PdfOptions {
   format: PaperFormat;
+  /** Paper size when the format is "Custom", as CSS lengths such as "21cm". */
+  width: string;
+  height: string;
   landscape: boolean;
   margin: PageMargin;
   printBackground: boolean;

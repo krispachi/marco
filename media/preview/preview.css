@@ -42,6 +42,19 @@ body.marco-preview {
   flex: 1;
 }
 
+#toolbar label.check {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#page-count {
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
 #toolbar .export-label {
   opacity: 0.75;
 }
@@ -68,6 +81,7 @@ body.marco-preview {
 }
 
 #toolbar button.active,
+#toolbar button.secondary,
 #customize button.secondary {
   color: var(--vscode-button-secondaryForeground);
   background: var(--vscode-button-secondaryBackground);
@@ -194,6 +208,7 @@ body.marco-preview {
 }
 
 #page {
+  position: relative;
   box-sizing: border-box;
   margin: 0 auto;
   background: #ffffff;
@@ -215,4 +230,206 @@ body.marco-preview {
 #page .mermaid-error {
   color: #d1242f;
   white-space: pre-wrap;
+}
+
+/* Probable page ends of the PDF, drawn over the page. */
+#page-lines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+
+#page-lines[hidden] {
+  display: none;
+}
+
+#page-lines .page-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed #d1242f;
+}
+
+#page-lines .page-line span {
+  position: absolute;
+  right: 4px;
+  top: 2px;
+  padding: 0 4px;
+  border-radius: 2px;
+  font: 11px/1.5 var(--vscode-font-family, sans-serif);
+  color: #ffffff;
+  background: #d1242f;
+  opacity: 0.85;
+}
+
+/* Review before a PDF export: the text on the left, the pages on the right. */
+#review {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+#source-pane {
+  display: flex;
+  flex-direction: column;
+  width: 40%;
+  min-width: 220px;
+  border-right: 1px solid var(--vscode-panel-border, transparent);
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+  color: var(--vscode-foreground);
+  background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+}
+
+#source-pane .source-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--vscode-panel-border, transparent);
+}
+
+#source-pane .source-bar > span:first-child {
+  opacity: 0.8;
+}
+
+#source-pane .spacer {
+  flex: 1;
+}
+
+#source-pane button {
+  padding: 3px 10px;
+  border: 1px solid var(--vscode-button-border, transparent);
+  border-radius: 2px;
+  font: inherit;
+  color: var(--vscode-button-secondaryForeground);
+  background: var(--vscode-button-secondaryBackground);
+  cursor: pointer;
+}
+
+#source-pane button:hover {
+  background: var(--vscode-button-secondaryHoverBackground, var(--vscode-button-secondaryBackground));
+}
+
+#source {
+  flex: 1;
+  resize: none;
+  margin: 0;
+  padding: 10px;
+  border: 0;
+  outline: none;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: var(--vscode-editor-font-size, 13px);
+  line-height: 1.5;
+  tab-size: 4;
+  color: var(--vscode-editor-foreground);
+  background: var(--vscode-editor-background);
+}
+
+#review #viewport {
+  min-width: 0;
+}
+
+#toolbar #review-export {
+  font-weight: 600;
+}
+
+@media (max-width: 700px) {
+  #review {
+    flex-direction: column;
+  }
+
+  #source-pane {
+    width: auto;
+    height: 40%;
+    border-right: 0;
+    border-bottom: 1px solid var(--vscode-panel-border, transparent);
+  }
+}
+
+#customize [hidden] {
+  display: none !important;
+}
+
+/* Font field with the "Add font file" button and the list of added fonts. */
+#customize .font-field {
+  gap: 4px;
+}
+
+#customize .font-field > button {
+  align-self: flex-start;
+}
+
+#customize .font-files {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+#customize .font-files select {
+  width: 0;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Custom paper size and the four margins. */
+#customize .pair {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#customize .pair input {
+  width: 0;
+  flex: 1;
+}
+
+#customize .margins {
+  grid-column: span 2;
+}
+
+#customize .margins label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+#customize .margins .sides {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 4px;
+}
+
+#customize .margins .sides span {
+  font-size: 0.9em;
+  opacity: 0.85;
+}
+
+#customize .hint {
+  margin: 10px 0 0;
+  font-size: 0.9em;
+  opacity: 0.75;
+}
+
+/* Zoom: minus, the zoom list, plus. */
+#toolbar .zoom-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+#toolbar button.icon {
+  min-width: 24px;
+  padding: 3px 6px;
+  color: var(--vscode-button-secondaryForeground);
+  background: var(--vscode-button-secondaryBackground);
+  line-height: 1;
+}
+
+#toolbar button.icon:hover {
+  background: var(--vscode-button-secondaryHoverBackground, var(--vscode-button-hoverBackground));
 }

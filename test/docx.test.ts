@@ -87,7 +87,8 @@ test('writes math as LaTeX text when asked to', async () => {
 
 test('writes code with colors and diagrams as text', async () => {
   const { document } = await docxXml('```js\nconst a = 1;\n```\n\n```mermaid\ngraph TD; A-->B\n```');
-  assert.match(document, /<w:shd [^>]*w:fill="FFFFFF"/);
+  // github-light has a white background, so the theme gray is used, as in the PDF.
+  assert.match(document, /<w:shd [^>]*w:fill="F6F8FA"/);
   assert.match(document, /<w:color w:val="D73A49"\/>/);
   assert.match(document.replace(/<[^>]+>/g, ''), /graph TD; A--&gt;B/);
 });
@@ -111,6 +112,15 @@ test('embeds images and keeps page breaks', async () => {
   assert.match(document, /<w:drawing>/);
   assert.match(document, /<w:pageBreakBefore\/>/);
   assert.ok(read('[Content_Types].xml').includes('png'));
+});
+
+test('gives resized images (an <img> tag with a width) their size', async () => {
+  const dataUri = `data:image/png;base64,${PNG.toString('base64')}`;
+  const { document } = await docxXml(`Text <img src="${dataUri}" alt="dot" width="100"> after.\n\n<img src="${dataUri}" alt="half" width="50%">`);
+  // 100 by 50 pixels (the image is 2 by 1), at 9525 EMU per pixel.
+  assert.match(document, /<wp:extent cx="952500" cy="476250"\/>/);
+  assert.equal((document.match(/<w:drawing>/g) ?? []).length, 2);
+  assert.doesNotMatch(document, /&lt;img/);
 });
 
 test('applies the theme and the style settings', async () => {

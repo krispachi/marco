@@ -6,6 +6,7 @@
   "command.openPreview": "Buka Pratinjau",
   "command.openEditor": "Buka di Editor Visual",
   "command.exportPdf": "Ekspor ke PDF",
+  "command.reviewPdf": "Tinjau lalu Ekspor ke PDF...",
   "command.exportDocx": "Ekspor ke Word (DOCX)",
   "command.exportHtml": "Ekspor ke HTML",
   "command.exportPng": "Ekspor ke PNG",
@@ -36,6 +37,9 @@
   "config.contextMenu.editorTab": "Tampilkan menu Ekspor Markdown saat klik kanan pada tab file Markdown.",
   "config.previewButton": "Tampilkan tombol Buka Pratinjau di title bar editor Markdown.",
   "config.editorButton": "Tampilkan tombol Buka di Editor Visual di title bar editor Markdown.",
+  "config.editor.zoomMode": "Cara editor visual melakukan zoom (Ctrl+scroll, Ctrl+= dan Ctrl+-, atau tombol zoom).",
+  "config.editor.zoomMode.fitWindow": "Teks membesar dan membungkus mengikuti lebar jendela, seperti zoom di halaman web. Tanpa scroll ke samping.",
+  "config.editor.zoomMode.page": "Seluruh halaman membesar, seperti di preview. Scroll ke samping untuk melihat bagian halaman yang lain.",
   "config.editor.imageFolder": "Folder tempat editor visual menyimpan gambar yang di-paste atau di-drop, relatif terhadap file Markdown. Kosongkan untuk menyimpannya di samping file.",
   "config.style.theme": "Tampilan dasar dokumen. `none` hanya menyisakan gaya minimal yang dibutuhkan untuk cetak yang rapi, cocok sebagai awal untuk stylesheet sendiri.\n\nUntuk mencadangkan atau memindahkan konfigurasi, gunakan [Ekspor Pengaturan](command:marco.exportSettings) dan [Impor Pengaturan](command:marco.importSettings). Untuk mengembalikan semuanya sebelum uninstall, gunakan [Hapus Semua Data Ekstensi](command:marco.removeData).",
   "config.style.theme.github": "Tampilan bersih dan modern seperti GitHub.",
@@ -54,7 +58,10 @@
   "config.style.codeTheme": "Tema warna untuk blok kode. Semua nama [tema Shiki](https://shiki.style/themes) bisa dipakai, misalnya `github-light`, `github-dark`, `one-dark-pro`, `vitesse-light`, atau `min-light`. Warna latar dan teks selalu dari tema yang sama, jadi kode tetap terbaca.",
   "config.style.customCss": "CSS tambahan yang dipasang setelah tema dan stylesheet. Berguna untuk penyesuaian kecil, misalnya `h1 { text-align: center; }`.",
   "config.style.stylesheets": "File CSS yang dipasang setelah tema. Path relatif dicari dulu di samping file Markdown, lalu di folder workspace. `${workspaceFolder}` didukung.",
-  "config.pdf.format": "Ukuran kertas.",
+  "config.style.fontFiles": "File font yang dipakai di dokumen (`.ttf`, `.otf`, `.woff`, `.woff2`), sehingga font tetap bisa dipakai walaupun tidak terpasang. Path relatif dicari di samping file Markdown, lalu di folder workspace; `${workspaceFolder}` didukung. Nama keluarga font dibaca dari setiap file; pakai nama itu di `#marco.style.fontFamily#`. Font disematkan ke ekspor PDF dan HTML, dan font TrueType juga ke file Word. Tombol **Tambah file font** di panel Customize pada preview menambahkan file ke sini.",
+  "config.pdf.format": "Ukuran kertas. F4 berukuran 215 x 330 mm (folio). Pilih `Custom` untuk memakai `#marco.pdf.width#` dan `#marco.pdf.height#`.",
+  "config.pdf.width": "Lebar kertas saat `#marco.pdf.format#` bernilai `Custom`, sebagai panjang seperti `210mm`, `21cm`, atau `8.5in`.",
+  "config.pdf.height": "Tinggi kertas saat `#marco.pdf.format#` bernilai `Custom`, sebagai panjang seperti `297mm`, `29.7cm`, atau `11in`.",
   "config.pdf.landscape": "Gunakan orientasi lanskap.",
   "config.pdf.margin": "Margin halaman sebagai panjang CSS, misalnya `2.54cm`, `1in`, atau `20mm`. Bawaan 2,54 cm di setiap sisi sama dengan Microsoft Word.",
   "config.pdf.printBackground": "Cetak warna latar, seperti blok kode dan garis tabel.",
@@ -87,5 +94,6 @@
   "config.browser.executablePath": "Path lengkap ke file program browser. Menggantikan deteksi otomatis. Pengaturan ini tidak ikut diekspor bersama pengaturan lain, karena path berbeda di tiap komputer.",
   "config.browser.blockRemoteResources": "Blokir gambar dan file lain dari internet saat ekspor, supaya ekspor sama sekali tidak mengakses jaringan.",
   "config.browser.timeout": "Waktu maksimum dalam detik untuk menunggu browser berjalan dan merender dokumen.",
-  "customEditor.displayName": "Editor Visual Marco"
+  "customEditor.displayName": "Editor Visual Marco",
+  "config.pdf.reviewBeforeExport": "Tampilkan panel tinjauan sebelum setiap ekspor PDF. Di sana kertas, margin, header dan footer, serta teksnya bisa diubah untuk ekspor itu saja: file Markdown dan pengaturan Anda tetap seperti semula. Perintah **Tinjau lalu Ekspor ke PDF** membuka panel ini kapan saja. Ekspor otomatis saat menyimpan tidak pernah menampilkannya."
 }

@@ -6,6 +6,7 @@
   "command.openPreview": "Open Preview",
   "command.openEditor": "Open in Visual Editor",
   "command.exportPdf": "Export to PDF",
+  "command.reviewPdf": "Review and Export to PDF...",
   "command.exportDocx": "Export to Word (DOCX)",
   "command.exportHtml": "Export to HTML",
   "command.exportPng": "Export to PNG",
@@ -36,6 +37,9 @@
   "config.contextMenu.editorTab": "Show the Export Markdown menu when right-clicking the tab of a Markdown file.",
   "config.previewButton": "Show the Open Preview button in the title bar of Markdown editors.",
   "config.editorButton": "Show the Open in Visual Editor button in the title bar of Markdown editors.",
+  "config.editor.zoomMode": "How the visual editor zooms (Ctrl+scroll, Ctrl+= and Ctrl+-, or the zoom buttons).",
+  "config.editor.zoomMode.fitWindow": "The text grows and wraps to the window, like a zoomed web page. No scrolling sideways.",
+  "config.editor.zoomMode.page": "The whole page grows, like the preview. Scroll sideways to see the rest of a zoomed page.",
   "config.editor.imageFolder": "Folder where the visual editor saves pasted and dropped images, relative to the Markdown file. Leave empty to save them next to the file.",
   "config.style.theme": "Base look of the document. `none` keeps only the minimal styles needed for clean printing, which is a good starting point for your own stylesheet.\n\nTo back up or move your configuration, use [Export Settings](command:marco.exportSettings) and [Import Settings](command:marco.importSettings). To reset everything before uninstalling, use [Remove All Extension Data](command:marco.removeData).",
   "config.style.theme.github": "Clean, modern look similar to GitHub.",
@@ -54,7 +58,10 @@
   "config.style.codeTheme": "Color theme for code blocks. Any [Shiki theme](https://shiki.style/themes) name works, for example `github-light`, `github-dark`, `one-dark-pro`, `vitesse-light` or `min-light`. Background and text colors always come from the same theme, so code stays readable.",
   "config.style.customCss": "Extra CSS added after the theme and stylesheets. Useful for small adjustments, for example `h1 { text-align: center; }`.",
   "config.style.stylesheets": "CSS files to include after the theme. Relative paths are looked up next to the Markdown file first, then in the workspace folder. `${workspaceFolder}` is supported.",
-  "config.pdf.format": "Paper size.",
+  "config.style.fontFiles": "Font files to use in documents (`.ttf`, `.otf`, `.woff`, `.woff2`), so a font works even when it is not installed. A relative path is looked up next to the Markdown file, then in the workspace folder; `${workspaceFolder}` is supported. The family name is read from each file; use it in `#marco.style.fontFamily#`. Fonts are embedded in PDF and HTML exports, and TrueType fonts also in Word files. The **Add font file** button in the preview's Customize panel adds files here.",
+  "config.pdf.format": "Paper size. F4 is 215 x 330 mm (folio). Choose `Custom` to use `#marco.pdf.width#` and `#marco.pdf.height#`.",
+  "config.pdf.width": "Paper width when `#marco.pdf.format#` is `Custom`, as a length such as `210mm`, `21cm` or `8.5in`.",
+  "config.pdf.height": "Paper height when `#marco.pdf.format#` is `Custom`, as a length such as `297mm`, `29.7cm` or `11in`.",
   "config.pdf.landscape": "Use landscape orientation.",
   "config.pdf.margin": "Page margins as CSS lengths, for example `2.54cm`, `1in` or `20mm`. The default of 2.54 cm on every side matches Microsoft Word.",
   "config.pdf.printBackground": "Print background colors, such as code blocks and table stripes.",
@@ -87,5 +94,6 @@
   "config.browser.executablePath": "Full path to a browser executable. Overrides automatic detection. This setting is not exported with your other settings, because paths differ between computers.",
   "config.browser.blockRemoteResources": "Block images and other files from the internet while exporting, so the export makes no network requests at all.",
   "config.browser.timeout": "Maximum time in seconds to wait for the browser to start and render a document.",
-  "customEditor.displayName": "Marco Visual Editor"
+  "customEditor.displayName": "Marco Visual Editor",
+  "config.pdf.reviewBeforeExport": "Show a review panel before each PDF export. There you can change the paper, margins, header and footer, and the text itself, for that export only: the Markdown file and your settings stay as they are. The **Review and Export to PDF** command opens the panel at any time. Exports made on save never show it."
 }

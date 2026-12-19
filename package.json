@@ -2,7 +2,7 @@
   "name": "marco",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "krispachi",
   "license": "MIT",
   "repository": {
@@ -46,7 +46,8 @@
       "description": "%extension.untrustedWorkspaces%",
       "restrictedConfigurations": [
         "marco.browser.executablePath",
-        "marco.style.stylesheets"
+        "marco.style.stylesheets",
+        "marco.style.fontFiles"
       ]
     },
     "virtualWorkspaces": false
@@ -68,6 +69,11 @@
       {
         "command": "marco.exportPdf",
         "title": "%command.exportPdf%",
+        "category": "%command.category%"
+      },
+      {
+        "command": "marco.reviewPdf",
+        "title": "%command.reviewPdf%",
         "category": "%command.category%"
       },
       {
@@ -158,20 +164,24 @@
           "group": "1_export@1"
         },
         {
-          "command": "marco.exportDocx",
+          "command": "marco.reviewPdf",
           "group": "1_export@2"
         },
         {
-          "command": "marco.exportHtml",
+          "command": "marco.exportDocx",
           "group": "1_export@3"
         },
         {
-          "command": "marco.exportPng",
+          "command": "marco.exportHtml",
           "group": "1_export@4"
         },
         {
-          "command": "marco.exportJpeg",
+          "command": "marco.exportPng",
           "group": "1_export@5"
+        },
+        {
+          "command": "marco.exportJpeg",
+          "group": "1_export@6"
         },
         {
           "command": "marco.exportAs",
@@ -189,6 +199,10 @@
         },
         {
           "command": "marco.exportPdf",
+          "when": "editorLangId == markdown || activeCustomEditorId == marco.editor"
+        },
+        {
+          "command": "marco.reviewPdf",
           "when": "editorLangId == markdown || activeCustomEditorId == marco.editor"
         },
         {
@@ -317,6 +331,20 @@
             "default": "images",
             "markdownDescription": "%config.editor.imageFolder%",
             "order": 9
+          },
+          "marco.editor.zoomMode": {
+            "type": "string",
+            "enum": [
+              "fitWindow",
+              "page"
+            ],
+            "enumDescriptions": [
+              "%config.editor.zoomMode.fitWindow%",
+              "%config.editor.zoomMode.page%"
+            ],
+            "default": "fitWindow",
+            "markdownDescription": "%config.editor.zoomMode%",
+            "order": 10
           }
         }
       },
@@ -417,6 +445,15 @@
             "default": [],
             "markdownDescription": "%config.style.stylesheets%",
             "order": 13
+          },
+          "marco.style.fontFiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "markdownDescription": "%config.style.fontFiles%",
+            "order": 14
           }
         }
       },
@@ -430,12 +467,30 @@
               "A3",
               "A4",
               "A5",
+              "A6",
+              "B4",
+              "B5",
+              "F4",
               "Letter",
               "Legal",
-              "Tabloid"
+              "Executive",
+              "Tabloid",
+              "Custom"
             ],
             "default": "A4",
             "markdownDescription": "%config.pdf.format%",
+            "order": 1
+          },
+          "marco.pdf.width": {
+            "type": "string",
+            "default": "210mm",
+            "markdownDescription": "%config.pdf.width%",
+            "order": 1
+          },
+          "marco.pdf.height": {
+            "type": "string",
+            "default": "297mm",
+            "markdownDescription": "%config.pdf.height%",
             "order": 1
           },
           "marco.pdf.landscape": {
@@ -488,6 +543,12 @@
             "editPresentation": "multilineText",
             "markdownDescription": "%config.pdf.headerTemplate%",
             "order": 6
+          },
+          "marco.pdf.reviewBeforeExport": {
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "%config.pdf.reviewBeforeExport%",
+            "order": 0
           },
           "marco.pdf.footerTemplate": {
             "type": "string",
@@ -747,7 +808,7 @@
     "esbuild": "^0.28.2",
     "github-slugger": "^2.0.0",
     "markdown-it": "^15.0.3",
-    "markdown-it-anchor": "^10.1.0",
+    "markdown-it-anchor": "^12",
     "markdown-it-emoji": "^3.1.0",
     "markdown-it-footnote": "^4.0.0",
     "markdown-it-github-alerts": "^1.0.1",

@@ -6,6 +6,7 @@ import { extractFrontMatter } from '../markdown/frontMatter';
 import { applyOverrides, nestDraft } from '../settings/overrides';
 import type { ConverterSettings, DocumentOptions, StyleOptions } from '../types';
 import type { Assets } from './assets';
+import { fontFaceCss, loadFonts } from './fonts';
 
 /**
  * Unsaved changes made in the preview toolbar, keyed like the settings without the
@@ -48,8 +49,10 @@ export function prepareDocument(text: string, uri: vscode.Uri, settings: Convert
   const sourceDir = path.dirname(sourceFile);
   const workspaceFolder = vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath;
   let options = fromFrontMatter.options;
-  if (fromFrontMatter.applied.includes('style.stylesheets')) {
-    options = limitStylesheets(options, settings, sourceDir, workspaceFolder, warnings);
+  for (const key of ['stylesheets', 'fontFiles'] as const) {
+    if (fromFrontMatter.applied.includes(`style.${key}`)) {
+      options = limitFiles(key, options, settings, sourceDir, workspaceFolder, warnings);
+    }
   }
   if (draft && Object.keys(draft).length > 0) {
     options = applyOverrides(options, nestDraft(draft)).options;
@@ -73,11 +76,12 @@ export function prepareDocument(text: string, uri: vscode.Uri, settings: Convert
 }
 
 /**
- * Stylesheets named in front matter come with the file, so they may only be read in
- * a trusted workspace and from the document's folder or workspace. Otherwise a
+ * Stylesheets and fonts named in front matter come with the file, so they may only be
+ * read in a trusted workspace and from the document's folder or workspace. Otherwise a
  * downloaded document could pull any file of the computer into an exported HTML.
  */
-function limitStylesheets(
+function limitFiles(
+  key: 'stylesheets' | 'fontFiles',
   options: DocumentOptions,
   settings: ConverterSettings,
   sourceDir: string,
@@ -85,8 +89,12 @@ function limitStylesheets(
   warnings: string[],
 ): DocumentOptions {
   if (!vscode.workspace.isTrusted) {
-    warnings.push(vscode.l10n.t('Stylesheets in front matter are ignored in an untrusted workspace.'));
-    return { ...options, style: { ...options.style, stylesheets: settings.style.stylesheets } };
+    warnings.push(
+      key === 'stylesheets'
+        ? vscode.l10n.t('Stylesheets in front matter are ignored in an untrusted workspace.')
+        : vscode.l10n.t('Font files in front matter are ignored in an untrusted workspace.'),
+    );
+    return { ...options, style: { ...options.style, [key]: settings.style[key] } };
   }
   const roots = [sourceDir, ...(workspaceFolder ? [workspaceFolder] : [])];
   const inside = (file: string) =>
@@ -95,24 +103,28 @@ function limitStylesheets(
       return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
     });
   const allowed: string[] = [];
-  for (const entry of options.style.stylesheets) {
+  for (const entry of options.style[key]) {
     const expanded = entry.trim().replace(/\$\{workspaceFolder\}/g, workspaceFolder ?? sourceDir);
     if (!expanded) {
       continue;
     }
-    // The same places loadStylesheets looks, minus those outside; the first one that exists wins.
+    // The same places loadStylesheets and loadFonts look, minus those outside; the first one that exists wins.
     const candidates = (
       path.isAbsolute(expanded)
         ? [expanded]
         : [path.resolve(sourceDir, expanded), ...(workspaceFolder ? [path.resolve(workspaceFolder, expanded)] : [])]
     ).filter(inside);
     if (candidates.length === 0) {
-      warnings.push(vscode.l10n.t('Stylesheet outside the document folder and workspace ignored: {0}', entry));
+      warnings.push(
+        key === 'stylesheets'
+          ? vscode.l10n.t('Stylesheet outside the document folder and workspace ignored: {0}', entry)
+          : vscode.l10n.t('Font file outside the document folder and workspace ignored: {0}', entry),
+      );
       continue;
     }
     allowed.push(candidates.find((candidate) => existsSync(candidate)) ?? candidates[0]);
   }
-  return { ...options, style: { ...options.style, stylesheets: allowed } };
+  return { ...options, style: { ...options.style, [key]: allowed } };
 }
 
 /**
@@ -128,6 +140,10 @@ export async function loadStylesheets(
   warnings: string[],
 ): Promise<string[]> {
   const sheets = [await assets.theme('base')];
+  const fonts = await loadFonts(style.fontFiles, sourceDir, workspaceFolder, warnings);
+  if (fonts.length > 0) {
+    sheets.unshift(fontFaceCss(fonts));
+  }
   if (style.theme !== 'none') {
     try {
       sheets.push(await assets.theme(style.theme));

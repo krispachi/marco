@@ -53,7 +53,8 @@ function decorate(doc: ProseNode, missing: Array<{ language: string; code: strin
     }
     decorations.push(
       Decoration.node(pos, pos + node.nodeSize, {
-        style: `--marco-code-bg: ${colored.background}; --marco-code-fg: ${colored.foreground}`,
+        // Without a background of its own, the block keeps the page theme's light gray.
+        style: `${colored.background ? `--marco-code-bg: ${colored.background}; ` : ''}--marco-code-fg: ${colored.foreground}`,
         class: 'marco-colored',
       }),
     );

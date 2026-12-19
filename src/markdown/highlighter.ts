@@ -18,6 +18,7 @@ export interface CodePiece {
 
 export interface HighlightedCode {
   lines: CodePiece[][];
+  /** Empty when the theme's background is plain white: the page theme's light gray is used instead. */
   background: string;
   foreground: string;
 }
@@ -31,6 +32,16 @@ const UNDERLINE = 4;
 type Highlighter = HighlighterGeneric<BundledLanguage, BundledTheme>;
 
 export const DEFAULT_CODE_THEME = 'github-light';
+
+// Light themes such as github-light give code blocks a white background, which looks
+// like no background at all on a white page. Those blocks get the page theme's light
+// gray instead (--doc-subtle-background), as on GitHub.
+const WHITE = /^#(?:fff|ffffff)(?:f|ff)?$/i;
+const SUBTLE_BACKGROUND = 'var(--doc-subtle-background, #f6f8fa)';
+
+function codeBackground(color: string | undefined): string {
+  return color && WHITE.test(color.trim()) ? '' : (color ?? '');
+}
 
 // Shiki is fairly large, so it is imported the first time a document is rendered and
 // then kept for the rest of the session. Grammars and themes are loaded one by one,
@@ -119,12 +130,15 @@ export async function prepareHighlighter(themeName: string, languages: Iterable<
 
   const highlighter: CodeHighlighter = {
     highlight(code, language) {
-      return shiki.codeToHtml(code, { lang: langFor(language), theme });
+      const html = shiki.codeToHtml(code, { lang: langFor(language), theme });
+      return html.replace(/^(<pre\b[^>]*?background-color:\s*)(#[0-9a-f]{3,8})/i, (whole, start: string, color: string) =>
+        codeBackground(color) ? whole : `${start}${SUBTLE_BACKGROUND}`,
+      );
     },
     tokenize(code, language) {
       const result = shiki.codeToTokens(code, { lang: langFor(language) as BundledLanguage, theme: theme as BundledTheme });
       return {
-        background: result.bg ?? '#ffffff',
+        background: codeBackground(result.bg ?? '#ffffff'),
         foreground: result.fg ?? '#000000',
         lines: result.tokens.map((line) =>
           line.map((token) => {

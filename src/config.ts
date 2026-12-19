@@ -35,9 +35,12 @@ export function readSettings(resource?: vscode.Uri): ConverterSettings {
       codeTheme: get('style.codeTheme'),
       customCss: get('style.customCss'),
       stylesheets: get('style.stylesheets'),
+      fontFiles: get('style.fontFiles'),
     },
     pdf: {
       format: get('pdf.format'),
+      width: get('pdf.width'),
+      height: get('pdf.height'),
       landscape: get('pdf.landscape'),
       // Merge with the defaults so a user who only sets { "top": "30mm" } keeps the other sides.
       margin: { top: '2.54cm', right: '2.54cm', bottom: '2.54cm', left: '2.54cm', ...get<object>('pdf.margin') },

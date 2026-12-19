@@ -16,6 +16,8 @@ import { fenceKind, walkTokens } from '../markdown/tokens';
 import { mermaidElements, protectScript, type Assets } from '../render/assets';
 import { loadStylesheets, prepareDocument, type DraftOverrides, type PreparedDocument } from '../render/prepare';
 import type { ConvertibleImage, DocxImage } from '../docx/images';
+import type { EmbeddedFont } from '../docx/converter';
+import { loadFonts, type LoadedFont } from '../render/fonts';
 import type { BrowserOptions, ConverterSettings, ExportFormat, StyleOptions } from '../types';
 import { embeddableImage, relocateRelativeUrl, resolveOutputFile } from './paths';
 
@@ -111,10 +113,11 @@ export class Exporter implements vscode.Disposable {
 
   /**
    * Exports one Markdown file. Without a target, the file in the active editor is used.
-   * `draft` holds unsaved changes from the preview toolbar.
+   * `draft` holds unsaved changes from the preview toolbar, and `text` a changed copy
+   * of the document from the review panel; neither is written to the file or settings.
    */
-  async run(target: vscode.Uri | undefined, formats: ExportFormat[], trigger: ExportTrigger, draft?: DraftOverrides): Promise<void> {
-    const source = await this.loadSource(target);
+  async run(target: vscode.Uri | undefined, formats: ExportFormat[], trigger: ExportTrigger, draft?: DraftOverrides, text?: string): Promise<void> {
+    const source = await this.loadSource(target, text);
     if (!source) {
       return;
     }
@@ -160,7 +163,7 @@ export class Exporter implements vscode.Disposable {
     report.catch((error) => this.log(`Could not show the export result: ${errorMessage(error)}`));
   }
 
-  private async loadSource(target: vscode.Uri | undefined): Promise<SourceDocument | undefined> {
+  private async loadSource(target: vscode.Uri | undefined, givenText?: string): Promise<SourceDocument | undefined> {
     const uri = target ?? activeMarkdownUri();
     if (!uri) {
       vscode.window.showErrorMessage(vscode.l10n.t('Open a Markdown file to export it.'));
@@ -174,8 +177,10 @@ export class Exporter implements vscode.Disposable {
     }
 
     // Use the editor content when the file is open, so unsaved changes are exported too.
-    const text = openDocument
-      ? openDocument.getText()
+    const text = givenText !== undefined
+      ? givenText
+      : openDocument
+        ? openDocument.getText()
       : new TextDecoder('utf-8').decode(await vscode.workspace.fs.readFile(uri));
     return { uri, text };
   }
@@ -321,7 +326,8 @@ export class Exporter implements vscode.Disposable {
     }
 
     const diagrams = options.docx.mermaid === 'image' ? await this.drawDiagrams(doc, tokens, scope, warnings) : [];
-    const result = await docx.convertToDocx({ tokens, title: doc.title, options, highlighter: prepared.highlighter, images, diagrams });
+    const fonts = wordFonts(await loadFonts(options.style.fontFiles, doc.sourceDir, doc.workspaceFolder, warnings), options.style, warnings);
+    const result = await docx.convertToDocx({ tokens, title: doc.title, options, highlighter: prepared.highlighter, images, diagrams, fonts });
 
     for (const notice of result.notices) {
       switch (notice.kind) {
@@ -489,6 +495,37 @@ export class Exporter implements vscode.Disposable {
 }
 
 /** Formats used by the "Export (choose format)" command, with readable labels. */
+/**
+ * The font files of the families the document uses, grouped by family for Word.
+ * Word embeds TrueType fonts only; other kinds are named, and work where installed.
+ */
+function wordFonts(fonts: LoadedFont[], style: StyleOptions, warnings: string[]): EmbeddedFont[] {
+  const used = new Set([style.fontFamily, style.codeFontFamily].map((value) => firstFamily(value)).filter(Boolean));
+  const result: EmbeddedFont[] = [];
+  for (const family of used) {
+    const faces = fonts.filter((font) => font.family.toLowerCase() === family.toLowerCase());
+    if (faces.length === 0) {
+      continue;
+    }
+    const truetype = faces.filter((font) => font.format === 'truetype');
+    const face = (bold: boolean, italic: boolean) =>
+      truetype
+        .filter((font) => font.weight >= 600 === bold && (font.style === 'italic') === italic)
+        .sort((a, b) => Math.abs(a.weight - (bold ? 700 : 400)) - Math.abs(b.weight - (bold ? 700 : 400)))[0]?.data;
+    const regular = face(false, false) ?? truetype[0]?.data;
+    if (!regular) {
+      warnings.push(vscode.l10n.t('Word can only embed TrueType (.ttf) fonts, so "{0}" shows in the Word file only where it is installed.', faces[0].family));
+      continue;
+    }
+    result.push({ name: faces[0].family, regular, bold: face(true, false), italic: face(false, true), boldItalic: face(true, true) });
+  }
+  return result;
+}
+
+function firstFamily(value: string): string {
+  return (value.split(',')[0] ?? '').trim().replace(/^["']|["']$/g, '');
+}
+
 export function formatLabel(format: ExportFormat): string {
   return FORMAT_LABELS[format];
 }

@@ -1,6 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import type { Browser, Page, PDFOptions } from 'puppeteer-core';
 import { supportsHeaderFooter, type BrowserInfo } from './detect';
+import { pageSize } from '../render/paper';
 import type { ImageOptions, PdfOptions } from '../types';
 
 /** A picture of one element, with its size in CSS pixels. Undefined when it has no size. */
@@ -54,8 +55,9 @@ export class BrowserSession {
       const headerFooter = pdf.displayHeaderFooter && supportsHeaderFooter(this.info.kind);
       const options: PDFOptions = {
         path: outputFile,
-        format: pdf.format,
-        landscape: pdf.landscape,
+        // Width and height instead of a format name, so every paper size works.
+        ...pageSize(pdf),
+        landscape: false,
         margin: pdf.margin,
         printBackground: pdf.printBackground,
         displayHeaderFooter: headerFooter,

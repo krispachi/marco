@@ -50,7 +50,7 @@ export class VisualEditorProvider implements vscode.CustomTextEditorProvider {
     return vscode.window.registerCustomEditorProvider(VISUAL_EDITOR_VIEW_TYPE, new VisualEditorProvider(context.extensionUri, assets), {
       // Undo history and unsaved edits live in the document, so the webview can be rebuilt freely.
       // The find widget (Ctrl+F) searches the page like in a browser.
-      webviewOptions: { retainContextWhenHidden: false, enableFindWidget: true },
+      webviewOptions: { retainContextWhenHidden: false, enableFindWidget: false },
       supportsMultipleEditorsPerDocument: true,
     });
   }
@@ -112,7 +112,11 @@ class VisualEditorSession {
         }
         if (event.affectsConfiguration('marco.browser', document.uri)) {
           panel.webview.html = this.shellHtml();
-        } else if (event.affectsConfiguration('marco.style', document.uri) || event.affectsConfiguration('marco.markdown', document.uri)) {
+        } else if (
+          event.affectsConfiguration('marco.style', document.uri) ||
+          event.affectsConfiguration('marco.markdown', document.uri) ||
+          event.affectsConfiguration('marco.editor.zoomMode', document.uri)
+        ) {
           this.sendStyle().catch(() => undefined);
         }
       }),
@@ -321,6 +325,7 @@ class VisualEditorSession {
     this.post({
       type: 'style',
       css: documentCss(stylesheets, doc.options.style).join('\n'),
+      zoomMode: vscode.workspace.getConfiguration('marco', this.document.uri).get<string>('editor.zoomMode', 'fitWindow') === 'page' ? 'page' : 'fitWindow',
       features: {
         math: markdown.math,
         mermaid: markdown.mermaid,
@@ -366,7 +371,8 @@ class VisualEditorSession {
       shortcut
         .replace(/Mod/g, mac ? 'Cmd' : 'Ctrl')
         .replace(/Alt/g, mac ? 'Option' : 'Alt')
-        .replace(/-/g, '+');
+        .replace(/-/g, '+')
+        .replace('Minus', '-');
     const button = (action: string, label: string, title: string, shortcut = '') => {
       const full = shortcut ? `${title} (${keys(shortcut)})` : title;
       return `<button type="button" data-action="${action}" title="${escapeHtml(full)}" aria-label="${escapeHtml(title)}">${label}</button>`;
@@ -387,6 +393,10 @@ class VisualEditorSession {
       [t('Line break in a paragraph'), 'Shift-Enter'],
       [t('Insert a block'), '/'],
       [t('Find'), 'Mod-F'],
+      [t('Find and replace'), 'Mod-H'],
+      [t('Zoom in'), 'Mod-='],
+      [t('Zoom out'), 'Mod-Minus'],
+      [t('Reset zoom'), 'Mod-0'],
       [t('Undo / Redo'), mac ? 'Mod-Z / Mod-Shift-Z' : 'Mod-Z / Mod-Y'],
     ];
     const shortcutList = shortcuts.map(([name, shortcut]) => `<tr><td>${escapeHtml(name)}</td><td><kbd>${escapeHtml(keys(shortcut))}</kbd></td></tr>`).join('');
@@ -446,13 +456,18 @@ class VisualEditorSession {
     ${hostButton('export', 'Word', t('Export to Word (DOCX)'), 'docx')}
     ${hostButton('export', 'HTML', t('Export to HTML'), 'html')}
   </div>
+  <div class="group zoom-group">
+    <button type="button" id="zoom-out" title="${escapeHtml(t('Zoom out (Ctrl+-, Ctrl+scroll)'))}" aria-label="${escapeHtml(t('Zoom out'))}">−</button>
+    <select id="zoom" title="${escapeHtml(t('Zoom'))}">${[0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2, 3].map((value) => `<option value="${value}">${value * 100}%</option>`).join('')}</select>
+    <button type="button" id="zoom-in" title="${escapeHtml(t('Zoom in (Ctrl+=, Ctrl+scroll)'))}" aria-label="${escapeHtml(t('Zoom in'))}">+</button>
+  </div>
   <div class="group">
+    <button type="button" id="find-button" title="${escapeHtml(`${t('Find and replace')} (${keys('Mod-F')})`)}" aria-label="${escapeHtml(t('Find and replace'))}">${escapeHtml(t('Find'))}</button>
     <button type="button" id="shortcuts-button" title="${escapeHtml(t('Keyboard shortcuts'))}" aria-label="${escapeHtml(t('Keyboard shortcuts'))}" aria-expanded="false">?</button>
   </div>
 </header>
 <div id="shortcuts" class="shortcuts" hidden>
   <table>${shortcutList}</table>
-  <p>${escapeHtml(t('Replace text in the Markdown source (Source button), with the normal Find and Replace.'))}</p>
 </div>
 <div id="notice" class="notice" hidden>${escapeHtml(t('This document writes math as \\( \\) or \\[ \\]. Paragraphs you edit here will use $ $ and $$ $$ instead, which means the same.'))}</div>
 <main id="scroller">

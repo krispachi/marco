@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.0 (2026-12-20)
+
+- Review before a PDF export: a panel with a copy of the text and the page settings, for adjustments that apply to that export only. Opened with **Marco: Review and Export to PDF...**, or before every PDF export with `marco.pdf.reviewBeforeExport`.
+- The preview shows where the PDF pages will probably end, and about how many pages it will have.
+- Visual editor: resize images by dragging their corner. A resized image is written as `<img ... width="...">`, which every export follows.
+- Visual editor: find and replace (Ctrl+F, Ctrl+H), with match case.
+- Visual editor: blocks of HTML (for example a centered logo in `<p align="center">`) are drawn instead of shown as source; click to edit them.
+- Code blocks with a white code theme (such as the default `github-light`) get the page theme's light gray background in the editor, preview, PDF, HTML and Word, instead of looking unboxed.
+- Font files: use fonts that are not installed (`marco.style.fontFiles`, or **Add font file...** in the preview). They are embedded in PDF and HTML, and TrueType fonts in Word.
+- Zoom in the preview (up to 500%) and in the visual editor (up to 300%): - and + buttons, Ctrl+scroll, Ctrl+= / Ctrl+- / Ctrl+0. The editor wraps the zoomed text to the window, or zooms the whole page with `marco.editor.zoomMode: page`.
+- More paper sizes: A6, B4, B5, F4 (215 x 330 mm), Executive, and a custom width and height.
+- Margins per side in the preview, with presets (Normal, Narrow, Moderate, Wide, thesis 4-3-3-4 cm).
+- Size fields in the preview say that they take any value; a number alone gets a unit (points, centimeters for margins, millimeters for the paper).
+- Visual editor: the text cursor shows again in the HTML source box.
+- Simple `<img>` tags are treated like Markdown images in every export: embedded in HTML, moved with the output folder, and placed in Word with their size.
+
 ## 0.1.0 (2026-12-11)
 
 First working version.

@@ -98,18 +98,42 @@ body.marco-editor {
 .page {
   position: relative;
   box-sizing: border-box;
-  max-width: 860px;
+  max-width: calc(860px * var(--marco-zoom, 1));
   min-height: 100%;
   margin: 0 auto;
-  padding: 48px 56px;
+  padding: calc(48px * var(--marco-zoom, 1)) calc(56px * var(--marco-zoom, 1));
   background: #ffffff;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
 
 @media (max-width: 640px) {
   .page {
-    padding: 24px 20px;
+    padding: calc(24px * var(--marco-zoom, 1)) calc(20px * var(--marco-zoom, 1));
   }
+}
+
+/* Zoom: the document grows, the menus floating over it keep their size. */
+.page > :not(.marco-floating) {
+  zoom: var(--marco-zoom, 1);
+}
+
+/* Zoom mode "page": the page keeps its shape and grows past the window, like the preview. */
+body[data-zoom-mode='page'] .page {
+  width: calc(min(860px, 100%) * var(--marco-zoom, 1));
+  max-width: none;
+}
+
+#toolbar select {
+  padding: 2px 4px;
+  border: 1px solid var(--vscode-dropdown-border, transparent);
+  border-radius: 3px;
+  font: inherit;
+  color: var(--vscode-dropdown-foreground, var(--vscode-foreground));
+  background: var(--vscode-dropdown-background, transparent);
+}
+
+#toolbar .zoom-group {
+  align-items: center;
 }
 
 /* Front matter, edited as plain text. */
@@ -496,7 +520,7 @@ body.marco-editor {
 /* Syntax colors from the document's code theme (see highlight.ts). */
 #editor .marco-code-block.marco-colored > pre.marco-source {
   color: var(--marco-code-fg);
-  background: var(--marco-code-bg);
+  background: var(--marco-code-bg, var(--doc-subtle-background, #f6f8fa));
 }
 
 /* Link bar. */
@@ -642,4 +666,208 @@ body.marco-editor {
 
 .add-front-matter[hidden] {
   display: none;
+}
+
+/* Images with a handle to change their size (bottom right corner). */
+#editor .marco-image {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+  vertical-align: bottom;
+}
+
+#editor .marco-image img {
+  max-width: 100%;
+}
+
+#editor .marco-image.ProseMirror-selectednode img,
+#editor .marco-image.resizing img {
+  outline: 2px solid var(--vscode-focusBorder, #0969da);
+  outline-offset: 1px;
+}
+
+#editor .marco-image-handle {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #ffffff;
+  border-radius: 2px;
+  background: var(--vscode-focusBorder, #0969da);
+  cursor: nwse-resize;
+  touch-action: none;
+  opacity: 0;
+}
+
+#editor .marco-image:hover .marco-image-handle,
+#editor .marco-image.ProseMirror-selectednode .marco-image-handle,
+#editor .marco-image.resizing .marco-image-handle {
+  opacity: 1;
+}
+
+#editor .marco-image-size {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font: 12px/1.4 var(--vscode-font-family, sans-serif);
+  color: #ffffff;
+  background: rgba(0, 0, 0, 0.7);
+}
+
+/* Find and replace. */
+#editor .marco-find {
+  border-radius: 2px;
+  background: rgba(255, 200, 0, 0.35);
+}
+
+#editor .marco-find-current {
+  background: rgba(255, 140, 0, 0.7);
+}
+
+.marco-find-bar {
+  position: fixed;
+  right: 16px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--vscode-widget-border, #c8c8c8);
+  border-radius: 4px;
+  color: var(--vscode-editorWidget-foreground, #333333);
+  background: var(--vscode-editorWidget-background, #f3f3f3);
+  box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.25));
+  font: 13px var(--vscode-font-family, sans-serif);
+}
+
+.marco-find-bar[hidden] {
+  display: none;
+}
+
+.marco-find-bar .row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.marco-find-bar input {
+  width: 200px;
+  padding: 3px 5px;
+  border: 1px solid var(--vscode-input-border, #c8c8c8);
+  border-radius: 2px;
+  color: var(--vscode-input-foreground, #333333);
+  background: var(--vscode-input-background, #ffffff);
+  font: inherit;
+}
+
+.marco-find-bar input:focus {
+  outline: 1px solid var(--vscode-focusBorder, #0969da);
+  outline-offset: -1px;
+}
+
+.marco-find-bar .count {
+  min-width: 64px;
+  padding: 0 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.marco-find-bar .count.none {
+  color: var(--vscode-errorForeground, #d1242f);
+}
+
+.marco-find-bar button {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.marco-find-bar button:hover:not(:disabled) {
+  background: var(--vscode-toolbar-hoverBackground, rgba(0, 0, 0, 0.08));
+}
+
+.marco-find-bar button.active {
+  border-color: var(--vscode-inputOption-activeBorder, #0969da);
+  background: var(--vscode-inputOption-activeBackground, rgba(9, 105, 218, 0.15));
+}
+
+.marco-find-bar button.text {
+  border-color: var(--vscode-button-border, #c8c8c8);
+}
+
+.marco-find-bar button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* A block of HTML, drawn; its source opens below it when the block is clicked. */
+#editor .marco-html-block {
+  display: block;
+  border-radius: 3px;
+}
+
+#editor .marco-html-drawing {
+  display: block;
+  cursor: pointer;
+}
+
+#editor .marco-html-drawing > :last-child {
+  margin-bottom: 0;
+}
+
+#editor .marco-html-block:hover .marco-html-drawing,
+#editor .marco-html-block.ProseMirror-selectednode .marco-html-drawing {
+  outline: 1px dashed var(--vscode-focusBorder, #0969da);
+  outline-offset: 2px;
+}
+
+#editor .marco-html-source {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--vscode-focusBorder, #0969da);
+  border-radius: 3px;
+  resize: vertical;
+  font-family: var(--doc-code-font-family, monospace);
+  font-size: 0.85em;
+  line-height: 1.45;
+  color: #1f2328;
+  background: #f6f8fa;
+}
+
+#editor .marco-html-source[hidden],
+#editor .marco-html-hint[hidden] {
+  display: none;
+}
+
+#editor .marco-html-hint {
+  display: block;
+  margin-top: 2px;
+  font: 12px var(--vscode-font-family, sans-serif);
+  color: #6e7781;
+}
+
+/* ProseMirror hides the caret and the text selection while a block is selected;
+   text boxes inside the page (HTML source, front matter) need them back. */
+#editor textarea,
+#editor input {
+  caret-color: auto;
+}
+
+#editor textarea::selection,
+#editor input::selection {
+  color: HighlightText;
+  background: Highlight;
 }

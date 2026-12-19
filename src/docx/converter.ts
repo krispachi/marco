@@ -33,10 +33,12 @@ import {
 } from 'docx';
 import type { Token } from 'markdown-it';
 import type { CodeHighlighter } from '../markdown/highlighter';
+import { sizeInPixels } from '../markdown/imgTag';
 import { headingEntries, plainText } from '../markdown/toc';
 import { fenceKind } from '../markdown/tokens';
 import { languageFromInfo } from '../markdown/highlighter';
-import type { DocumentOptions, PaperFormat } from '../types';
+import { pageSize } from '../render/paper';
+import type { DocumentOptions } from '../types';
 import type { DocxImage } from './images';
 import type { MathConverter } from './math';
 import { ALERT_COLORS, docxTheme, type DocxTheme } from './theme';
@@ -53,6 +55,16 @@ export interface DocxInput {
   diagrams: Array<DocxImage | undefined>;
   /** Converts LaTeX to Word equations. Without it, formulas are written as LaTeX text. */
   math?: MathConverter;
+  /** TrueType fonts to embed, so the file looks the same where they are not installed. */
+  fonts?: EmbeddedFont[];
+}
+
+export interface EmbeddedFont {
+  name: string;
+  regular: Uint8Array;
+  bold?: Uint8Array;
+  italic?: Uint8Array;
+  boldItalic?: Uint8Array;
 }
 
 /** Things worth telling the user about; the caller turns them into messages. */
@@ -103,16 +115,6 @@ interface RunStyle {
   link: boolean;
   color?: string;
 }
-
-// Paper sizes in twips (1/1440 inch), portrait.
-const PAPER_SIZES: Record<PaperFormat, [number, number]> = {
-  A3: [16838, 23811],
-  A4: [11906, 16838],
-  A5: [8391, 11906],
-  Letter: [12240, 15840],
-  Legal: [12240, 20160],
-  Tabloid: [15840, 24480],
-};
 
 const LIST_STEP = 440; // about 2em at 11pt, like the HTML themes
 const LIST_HANGING = 300;
@@ -177,8 +179,10 @@ class DocxBuilder {
       link: this.color('style.linkColor', style.linkColor, this.theme.colors.link),
     };
 
-    const [width, height] = PAPER_SIZES[pdf.format] ?? PAPER_SIZES.A4;
-    [this.pageWidth, this.pageHeight] = pdf.landscape ? [height, width] : [width, height];
+    // pageSize() already turns the paper for landscape.
+    const paper = pageSize(pdf);
+    this.pageWidth = ptToTwips(lengthToPt(paper.width, 11, 595));
+    this.pageHeight = ptToTwips(lengthToPt(paper.height, 11, 842));
     const margin = (value: string) => ptToTwips(clamp(lengthToPt(value, this.sizePt, 72), 0, 400));
     this.margins = {
       top: margin(pdf.margin.top),
@@ -202,6 +206,13 @@ class DocxBuilder {
       styles: this.styles(),
       numbering: { config: this.numbering },
       footnotes: this.footnotes,
+      fonts: this.input.fonts?.map((font) => ({
+        name: font.name,
+        data: Buffer.from(font.regular),
+        bold: font.bold && Buffer.from(font.bold),
+        italic: font.italic && Buffer.from(font.italic),
+        boldItalic: font.boldItalic && Buffer.from(font.boldItalic),
+      })),
       sections: [
         {
           properties: {
@@ -210,7 +221,7 @@ class DocxBuilder {
               size: {
                 width: Math.min(this.pageWidth, this.pageHeight),
                 height: Math.max(this.pageWidth, this.pageHeight),
-                orientation: options.pdf.landscape ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT,
+                orientation: this.pageWidth > this.pageHeight ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT,
               },
               margin: {
                 ...this.margins,
@@ -776,7 +787,8 @@ class DocxBuilder {
         }
         case 'image': {
           const image = this.input.images.get(String(token.attrGet('src') ?? ''));
-          result.push(image ? this.imageRun(image, token.content, context) : new TextRun({ ...this.runOptions(`[${token.content || 'image'}]`, style), italics: true }));
+          const size = { width: String(token.attrGet('width') ?? ''), height: String(token.attrGet('height') ?? '') };
+          result.push(image ? this.imageRun(image, token.content, context, size) : new TextRun({ ...this.runOptions(`[${token.content || 'image'}]`, style), italics: true }));
           break;
         }
         case 'html_inline':
@@ -891,10 +903,23 @@ class DocxBuilder {
     }
   }
 
-  private imageRun(image: DocxImage, alt: string, context: BlockContext): ImageRun {
+  /** `size` is the width and height asked for in an <img> tag, if any (see imgTag.ts). */
+  private imageRun(image: DocxImage, alt: string, context: BlockContext, size?: { width: string; height: string }): ImageRun {
     const maxWidth = Math.floor(this.availableWidth(context) / TWIPS_PER_PIXEL);
-    const scale = Math.min(1, maxWidth / image.width);
-    const transformation = { width: Math.max(1, Math.round(image.width * scale)), height: Math.max(1, Math.round(image.height * scale)) };
+    let width = image.width;
+    let height = image.height;
+    const askedWidth = size ? sizeInPixels(size.width, maxWidth) : undefined;
+    // A percentage height depends on the page layout in a browser; Word has no match for it.
+    const askedHeight = size && !size.height.endsWith('%') ? sizeInPixels(size.height, maxWidth) : undefined;
+    if (askedWidth && askedHeight) {
+      [width, height] = [askedWidth, askedHeight];
+    } else if (askedWidth) {
+      [width, height] = [askedWidth, (image.height * askedWidth) / image.width];
+    } else if (askedHeight) {
+      [width, height] = [(image.width * askedHeight) / image.height, askedHeight];
+    }
+    const scale = Math.min(1, maxWidth / width);
+    const transformation = { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
     const altText = { name: alt || 'image', description: alt, title: alt };
     if (image.svg) {
       return new ImageRun({ type: 'svg', data: image.svg, fallback: { type: image.type, data: image.data }, transformation, altText });
