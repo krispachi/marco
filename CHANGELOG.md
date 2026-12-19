@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2026-12-20)
+
+- Fixed the README for the VS Code Marketplace.
+
 ## 0.2.0 (2026-12-20)
 
 - Review before a PDF export: a panel with a copy of the text and the page settings, for adjustments that apply to that export only. Opened with **Marco: Review and Export to PDF...**, or before every PDF export with `marco.pdf.reviewBeforeExport`.
